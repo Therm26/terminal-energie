@@ -49,12 +49,17 @@
 <div class="wrap">
 <h2>Marché électricité</h2>
 <p class="lead" id="mixLead"></p>
-<div class="grid2">
+<div class="subnav scroll" aria-label="Rubriques électricité">
+<a href="#e-prod">Production</a><a href="#e-spot">Prix spot</a><a href="#e-mois">Le mois en cours</a><a href="#e-capture">Prix captés</a><a href="#e-neg">Prix négatifs</a><a href="#e-voisins">Voisins</a><a href="#e-annee">Production sur 12 mois</a><a href="#e-table">Tableau mensuel</a>
+</div>
+
+<div class="grid2" id="e-prod">
 <div>
-<h3>Production par filière sur 24 h, en GW</h3>
-<div class="fig"><svg id="mixSvg" role="img" aria-label="Production d'électricité par filière sur 24 heures"></svg></div>
+<div class="headrow"><h3 id="prodTitle">Production par filière sur 24 h, en GW</h3>
+<div class="seg" role="group" aria-label="Période de production" id="prodSeg"><button data-v="day" aria-pressed="true">24 h</button><button data-v="week" aria-pressed="false">7 jours</button></div></div>
+<div class="fig"><svg id="mixSvg" role="img" aria-label="Production d'électricité par filière"></svg></div>
 <div class="legend" id="mixLeg"></div>
-<div class="src">Source : RTE éCO2mix temps réel via ODRE, pas horaire, heure de Paris.</div>
+<div class="src" id="prodSrc">Source : RTE éCO2mix temps réel via ODRE, pas horaire, heure de Paris.</div>
 </div>
 <div>
 <h3 id="nowTitle">Mix actuel</h3>
@@ -62,13 +67,63 @@
 <div class="src">En GW. Échanges négatifs = exportations.</div>
 </div>
 </div>
-<div class="block">
+
+<div class="block" id="e-spot">
 <div class="headrow"><h3 id="spotTitle">Prix spot day-ahead France</h3>
 <div class="seg" role="group" aria-label="Période du prix spot" id="spotSeg">
 <button data-v="today" aria-pressed="true">Aujourd'hui</button><button data-v="tomorrow" aria-pressed="false">Demain</button><button data-v="daily" aria-pressed="false">31 jours</button><button data-v="monthly" aria-pressed="false">25 mois</button>
 </div></div>
 <div class="fig sm"><svg id="spotSvg" role="img" aria-label="Prix spot"></svg></div>
 <div class="src" id="spotSrc">Source : EPEX SPOT via Energy-Charts (Fraunhofer ISE), €/MWh hors taxes.</div>
+</div>
+
+<div class="block" id="e-mois">
+<h3 id="moisTitle">Le mois en cours</h3>
+<div class="kpis inner" id="moisKpis"></div>
+<p class="src">Pointe : heures de 8h à 20h du lundi au vendredi. Prix capté : prix moyen pondéré par la production de la filière, heure par heure. Comparaison avec le même mois de l'année précédente.</p>
+</div>
+
+<div class="block" id="e-capture">
+<div class="headrow"><h3 id="capTitle">Prix captés par le solaire et l'éolien, en €/MWh</h3>
+<div class="seg" role="group" aria-label="Unité" id="capSeg"><button data-v="eur" aria-pressed="true">€/MWh</button><button data-v="pct" aria-pressed="false">Taux de capture</button></div></div>
+<p class="lead" id="capLead"></p>
+<div class="fig"><svg id="capSvg" role="img" aria-label="Prix captés mensuels"></svg></div>
+<div class="legend" id="capLeg"></div>
+<div class="src">Calcul : somme(prix horaire x production) / somme(production), par mois. Sources : Energy-Charts (EPEX SPOT, production ENTSO-E/RTE).</div>
+</div>
+
+<div class="block" id="e-neg">
+<h3>Heures à prix négatif par mois</h3>
+<p class="lead" id="negLead"></p>
+<div class="fig sm"><svg id="negSvg" role="img" aria-label="Heures à prix négatif par mois"></svg></div>
+<div class="legend" id="negLeg"></div>
+<div class="src">Une heure compte pour la part de ses quarts d'heure où le prix est sous zéro. Source : EPEX SPOT via Energy-Charts.</div>
+</div>
+
+<div class="block" id="e-voisins">
+<div class="headrow"><h3 id="nbTitle">Prix base de la France et de ses voisins, en €/MWh</h3>
+<div class="seg" role="group" aria-label="Période" id="nbSeg"><button data-v="daily" aria-pressed="true">31 jours</button><button data-v="monthly" aria-pressed="false">13 mois</button></div></div>
+<p class="lead" id="nbLead"></p>
+<div class="fig"><svg id="nbSvg" role="img" aria-label="Prix base par pays"></svg></div>
+<div class="legend" id="nbLeg"></div>
+<div class="scroll"><table class="nbtab"><thead><tr><th>Zone</th><th class="n" id="nbH1">Hier</th><th class="n">Écart France</th><th class="n" id="nbH2">Mois en cours</th><th class="n">Écart France</th><th class="n" id="nbH3">Il y a 12 mois</th></tr></thead><tbody id="nbTab"></tbody></table></div>
+<div class="src">Zones de prix day-ahead : l'Allemagne est couplée au Luxembourg, l'Italie est représentée par sa zone Nord. Source : EPEX SPOT et GME via Energy-Charts.</div>
+</div>
+
+<div class="block" id="e-annee">
+<h3 id="yearTitle">Production sur 12 mois glissants, comparée aux 12 mois précédents, en TWh</h3>
+<p class="lead" id="yearLead"></p>
+<div class="grid2">
+<div><div class="rows yoy" id="yearRows"></div><div class="legend" id="yearLeg"></div></div>
+<div><h3>Production mensuelle par filière, en TWh</h3><div class="fig sm"><svg id="prodMSvg" role="img" aria-label="Production mensuelle par filière"></svg></div></div>
+</div>
+<div class="src">Source : Energy-Charts, données de production ENTSO-E et RTE. Le mois en cours est partiel.</div>
+</div>
+
+<div class="block" id="e-table">
+<h3>Tableau mensuel sur 13 mois</h3>
+<div class="scroll"><table class="mtab"><thead><tr><th>Mois</th><th class="n">Base</th><th class="n">Pointe</th><th class="n">Capté solaire</th><th class="n">Taux</th><th class="n">Capté éolien</th><th class="n">Taux</th><th class="n">Heures &lt; 0</th><th class="n">Nucléaire</th><th class="n">Solaire</th><th class="n">Éolien</th><th class="n">Conso.</th></tr></thead><tbody id="mTab"></tbody></table></div>
+<div class="tablebar"><button class="ghost small" id="csvBtn">Télécharger en CSV</button><span class="src">Prix en €/MWh, production et consommation en TWh.</span></div>
 </div>
 </div>
 </section>

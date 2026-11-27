@@ -11,10 +11,10 @@ const store = {get(k) { try { return localStorage.getItem(k); } catch (e) { retu
 const SRC = [['Nucléaire','#e4a800',2],['Hydraulique','#2772b2',5],['Solaire','#f27406',4],['Gaz','#e8221f',6],['Éolien','#74cdb9',3],['Bioénergies','#166a57',8],['Charbon, fioul','#8a5a44',7]];
 
 const PROFILES = {
-  invest: {name: 'Investisseur infrastructure', kpis: ['spot','spot30','oat','spread','e3m','dfr'], order: ['elec','taux','calc','cross','reg']},
+  invest: {name: 'Investisseur infrastructure', kpis: ['spot','spot30','capsol','oat','spread','e3m'], order: ['elec','taux','calc','cross','reg']},
   bank:   {name: 'Banquier project finance', kpis: ['e3m','dfr','oat','spread','estr','spot30'], order: ['taux','calc','cross','elec','reg']},
-  dev:    {name: 'Développeur renouvelable', kpis: ['spot','tomorrow','spot30','co2','e3m','oat'], order: ['elec','reg','calc','taux','cross']},
-  buyer:  {name: "Acheteur d'énergie", kpis: ['spot','tomorrow','spot30','conso','co2','nuc'], order: ['elec','cross','taux','reg','calc']}
+  dev:    {name: 'Développeur renouvelable', kpis: ['spot','tomorrow','capsol','neg','e3m','oat'], order: ['elec','reg','calc','taux','cross']},
+  buyer:  {name: "Acheteur d'énergie", kpis: ['spot','tomorrow','spot30','peak','conso','co2'], order: ['elec','cross','taux','reg','calc']}
 };
 
 let D, R, profile = store.get('te-profile') || 'invest';
@@ -42,7 +42,17 @@ function kpiDefs() {
     spread: ['Spread OAT-Bund', f0(spr), 'pb', 'contre ' + f0(spr12) + ' pb il y a un an', spr >= spr12 ? 'up' : 'dn'],
     e3m: ['Euribor 3 mois, ' + frMonth(m.months[L]), f2(m.e3m[L]), '%', arrow(m.e3m[L], m.e3m[L - 12]) + f0(Math.abs(m.e3m[L] - m.e3m[L - 12]) * 100) + ' pb sur 12 mois', m.e3m[L] >= m.e3m[L - 12] ? 'up' : 'dn'],
     dfr: ['Taux de dépôt BCE', f2(D.rates.dfr[0]), '%', 'au ' + D.rates.dfr[1], ''],
-    estr: ['€STR', f2(D.rates.estr[0]), '%', 'au ' + D.rates.estr[1], '']
+    estr: ['€STR', f2(D.rates.estr[0]), '%', 'au ' + D.rates.estr[1], ''],
+    ...elecKpis()
+  };
+}
+function elecKpis() {
+  const M = EM(), r = M[M.length - 1]; if (!r) return {capsol: ['Prix capté solaire', 'n.d.', '', '', ''], neg: ['Heures à prix négatif', 'n.d.', '', '', ''], peak: ['Prix pointe', 'n.d.', '', '', '']};
+  const ly = findM(prevYear(r.m)), mo = moisCourt(r.m);
+  return {
+    capsol: ['Prix capté solaire, ' + mo, r.cap_sol == null ? 'n.d.' : f0(r.cap_sol), '€/MWh', r.cap_sol == null ? '' : 'taux de capture ' + f0(r.cap_sol / r.base * 100) + ' %', ''],
+    neg: ['Heures à prix négatif, ' + mo, f0(r.neg), 'h', ly ? f0(ly.neg) + ' h un an avant' : '', ''],
+    peak: ['Prix pointe, ' + mo, r.peak == null ? 'n.d.' : f0(r.peak), '€/MWh', r.peak == null ? '' : 'base ' + f0(r.base) + ' €/MWh', '']
   };
 }
 function renderKpis() {
@@ -67,7 +77,6 @@ function renderText() {
   const vals = [n.nuc, n.hyd, n.sol, n.gaz, n.eol, n.bio, n.foss];
   $('nowRows').innerHTML = SRC.map((s, i) => `<div class="row"><span>${s[0]}</span><div class="bar"><span style="width:${(vals[i] / prod * 100).toFixed(1)}%;background:${s[1]}"></span></div><b>${f1(vals[i])}</b></div>`).join('') +
     `<div class="row"><span>Échanges</span><div class="bar"><span style="width:${Math.min(100, Math.abs(n.ech) / prod * 100).toFixed(1)}%;background:var(--mut)"></span></div><b>${n.ech < 0 ? '−' : '+'}${f1(Math.abs(n.ech))}</b></div>`;
-  $('mixLeg').innerHTML = SRC.map(s => `<span><i style="background:${s[1]}"></i>${s[0]}</span>`).join('') + '<span><i style="background:var(--ink);height:3px;vertical-align:3px"></i>Consommation</span>';
   const d12 = (m.fr10[L] - m.fr10[L - 12]) * 100, spr = (m.fr10[L] - m.de10[L]) * 100;
   $('rateLead').textContent = `L'OAT 10 ans est à ${f2(m.fr10[L])} % en ${frMonth(m.months[L])}, ${d12 >= 0 ? '+' : ''}${f0(d12)} pb sur un an, et l'écart avec le Bund atteint ${f0(spr)} pb. L'Euribor 3 mois est à ${f2(m.e3m[L])} %. Le calculateur plus bas montre ce que 100 pb de plus retirent au TRI d'un parc.`;
   const RT = [['Taux de dépôt BCE', D.rates.dfr], ['Refinancement principal BCE', D.rates.mro], ['€STR', D.rates.estr], ['Euribor 3 mois (moy. mensuelle)', [m.e3m[L], frMonth(m.months[L])]], ['OAT 10 ans (moy. mensuelle)', [m.fr10[L], frMonth(m.months[L])]], ['Bund 10 ans (moy. mensuelle)', [m.de10[L], frMonth(m.months[L])]]];
@@ -87,22 +96,178 @@ function axisY(W, H, P, lo, hi, step, fmtv, side) {
 }
 function nice(max) { const p = Math.pow(10, Math.floor(Math.log10(max || 1))); const s = [1, 2, 2.5, 5, 10].map(k => k * p).find(s => s >= max); return s; }
 
-function drawMix() {
-  const svg = $('mixSvg'), W = svg.clientWidth, H = svg.clientHeight; if (!W || !D) return;
-  const P = {l: 36, r: 10, t: 10, b: 26}, m = D.mix.hours, N = m.length;
-  const top = Math.max(...m.map(d => SRC.reduce((a, s) => a + Math.max(0, d[s[2]]), 0)), ...m.map(d => d[1]));
-  const st = nice(top / 4), ymax = Math.ceil(top / st) * st;
+const GCOL = {nuc: '#e4a800', hyd: '#2772b2', sol: '#f27406', gas: '#e8221f', won: '#74cdb9', woff: '#2f9c86', bio: '#166a57', coal: '#8a5a44'};
+const GNAME = {nuc: 'Nucléaire', hyd: 'Hydraulique', sol: 'Solaire', gas: 'Gaz', won: 'Éolien terrestre', woff: 'Éolien en mer', bio: 'Bioénergies', coal: 'Charbon, fioul'};
+const GORDER = ['nuc', 'hyd', 'sol', 'gas', 'won', 'woff', 'bio', 'coal'];
+let prodView = 'day';
+
+function drawStack(svg, labels, layers, line, price, ticks) {
+  const W = svg.clientWidth, H = svg.clientHeight; if (!W) return;
+  const N = labels.length, P = {l: 36, r: price ? 48 : 10, t: 10, b: 26};
+  const tot = labels.map((_, i) => layers.reduce((a, l) => a + Math.max(0, l.data[i] || 0), 0));
+  const top = Math.max(...tot, ...(line ? line.data : [0])), st = nice(top / 4), ymax = Math.ceil(top / st) * st;
   const x = i => P.l + i * (W - P.l - P.r) / (N - 1), y = v => H - P.b - v / ymax * (H - P.t - P.b);
   let g = axisY(W, H, P, 0, ymax, st, v => v), base = new Array(N).fill(0);
-  SRC.forEach(s => {
-    const t = m.map((d, i) => base[i] + Math.max(0, d[s[2]] || 0));
-    g += `<polygon points="${t.map((v, i) => x(i) + ',' + y(v)).join(' ')} ${base.map((v, i) => x(i) + ',' + y(v)).reverse().join(' ')}" fill="${s[1]}" opacity=".92"/>`;
+  layers.forEach(l => {
+    const t = l.data.map((v, i) => base[i] + Math.max(0, v || 0));
+    g += `<polygon points="${t.map((v, i) => x(i) + ',' + y(v)).join(' ')} ${base.map((v, i) => x(i) + ',' + y(v)).reverse().join(' ')}" fill="${l.color}" opacity=".92"/>`;
     base = t;
   });
-  g += `<polyline points="${m.map((d, i) => x(i) + ',' + y(d[1])).join(' ')}" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
-  const ev = W < 520 ? 6 : 3;
-  m.forEach((d, i) => { if (i % ev === 0) g += `<text x="${x(i)}" y="${H - 8}" text-anchor="middle" font-size="12" fill="var(--mut)">${esc(i === 0 || d[0].endsWith('00h') ? d[0] : d[0].slice(3))}</text>`; });
+  if (line) g += `<polyline points="${line.data.map((v, i) => x(i) + ',' + y(v)).join(' ')}" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
+  if (price) {
+    const pv = price.filter(v => v != null), lo = Math.min(0, ...pv), hi = Math.max(...pv), ps = nice((hi - lo) / 4), plo = Math.floor(lo / ps) * ps, phi = Math.ceil(hi / ps) * ps;
+    const py = v => H - P.b - (v - plo) / (phi - plo) * (H - P.t - P.b);
+    g += axisY(W, H, P, plo, phi, ps, v => v + ' €', 'r');
+    const segs = []; let cur = [];
+    price.forEach((v, i) => { if (v == null) { if (cur.length) segs.push(cur); cur = []; } else cur.push(x(i) + ',' + py(v)); });
+    if (cur.length) segs.push(cur);
+    segs.forEach(sg => { g += `<polyline points="${sg.join(' ')}" fill="none" stroke="#fff" stroke-width="4" opacity=".8"/><polyline points="${sg.join(' ')}" fill="none" stroke="#7a1fa2" stroke-width="2"/>`; });
+  }
+  labels.forEach((d, i) => { const t = ticks(i, W); if (t) g += `<text x="${x(i)}" y="${H - 8}" text-anchor="middle" font-size="12" fill="var(--mut)">${esc(t)}</text>`; });
   svg.innerHTML = g;
+}
+function drawMix() {
+  const svg = $('mixSvg'); if (!D) return;
+  if (prodView === 'week' && D.elec && D.elec.week) {
+    const w = D.elec.week, days = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
+    drawStack(svg, w.t, GORDER.map(k => ({color: GCOL[k], data: w.prod[k]})), {data: w.load}, w.price,
+      (i, W) => w.t[i].endsWith('T12') ? days[new Date(w.t[i].slice(0, 10) + 'T12:00').getDay()] + ' ' + w.t[i].slice(8, 10) : (W > 700 && w.t[i].endsWith('T00') ? '|' : ''));
+    $('prodTitle').textContent = 'Production par filière sur 7 jours, en GW, et prix spot en €/MWh';
+    $('prodSrc').textContent = 'Source : Energy-Charts (production ENTSO-E et RTE, prix EPEX SPOT), pas horaire. Le prix spot se lit sur l\'axe de droite.';
+    $('mixLeg').innerHTML = GORDER.map(k => `<span><i style="background:${GCOL[k]}"></i>${GNAME[k]}</span>`).join('') + '<span><i style="background:var(--ink);height:3px;vertical-align:3px"></i>Consommation</span><span><i style="background:#7a1fa2;height:3px;vertical-align:3px"></i>Prix spot</span>';
+  } else {
+    const m = D.mix.hours, ev = svg.clientWidth < 520 ? 6 : 3;
+    drawStack(svg, m.map(d => d[0]), SRC.map(s => ({color: s[1], data: m.map(d => d[s[2]])})), {data: m.map(d => d[1])}, null,
+      i => i % ev === 0 ? (i === 0 || m[i][0].endsWith('00h') ? m[i][0] : m[i][0].slice(3)) : '');
+    $('prodTitle').textContent = 'Production par filière sur 24 h, en GW';
+    $('prodSrc').textContent = 'Source : RTE éCO2mix temps réel via ODRE, pas horaire, heure de Paris.';
+    $('mixLeg').innerHTML = SRC.map(s => `<span><i style="background:${s[1]}"></i>${s[0]}</span>`).join('') + '<span><i style="background:var(--ink);height:3px;vertical-align:3px"></i>Consommation</span>';
+  }
+}
+
+// ---------- Électricité avancée ----------
+const MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+const moisLong = ym => ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'][+ym.slice(5) - 1] + ' ' + ym.slice(0, 4);
+const moisCourt = ym => MOIS[+ym.slice(5) - 1] + ' ' + ym.slice(2, 4);
+const EM = () => (D.elec && D.elec.monthly) || [];
+const findM = ym => EM().find(r => r.m === ym);
+const prevYear = ym => (+ym.slice(0, 4) - 1) + ym.slice(4);
+const pct = (a, b) => (a / b - 1) * 100;
+const wind = r => (r.prod.won || 0) + (r.prod.woff || 0);
+function last12(off) { const M = EM().filter(r => !r.partial); return M.slice(Math.max(0, M.length - 12 - off), M.length - off); }
+function wavg(rows, val, w) { let n = 0, d = 0; rows.forEach(r => { const v = val(r), k = w(r); if (v != null && k) { n += v * k; d += k; } }); return d ? n / d : null; }
+
+function renderElec() {
+  const M = EM(); if (!M.length) { document.querySelectorAll('#e-mois,#e-capture,#e-neg,#e-annee,#e-table').forEach(e => e.hidden = true); return; }
+  const cur = M[M.length - 1], ly = findM(prevYear(cur.m));
+  const delta = (a, b, unit, d = 0) => b == null || a == null ? 'pas de point de comparaison' : `${a >= b ? '▲' : '▼'} ${fmt(Math.abs(a - b), d)} ${unit} sur ${moisCourt(prevYear(cur.m))}`;
+  const cls = (a, b, up) => b == null || a == null ? 'mut' : ((a >= b) === up ? 'up' : 'dn');
+  $('moisTitle').textContent = `Le mois en cours : ${moisLong(cur.m)}${cur.partial ? ', au ' + frDate(D.updated).slice(0, 5) : ''}`;
+  const K = [
+    ['Prix base', f1(cur.base), '€/MWh', delta(cur.base, ly && ly.base, '€', 1), cls(cur.base, ly && ly.base, true)],
+    ['Prix pointe', cur.peak == null ? 'n.d.' : f1(cur.peak), '€/MWh', 'écart avec la base : ' + (cur.peak == null ? 'n.d.' : (cur.peak >= cur.base ? '+' : '') + f1(cur.peak - cur.base) + ' €'), 'mut'],
+    ['Prix capté solaire', cur.cap_sol == null ? 'n.d.' : f1(cur.cap_sol), '€/MWh', cur.cap_sol == null ? '' : 'taux de capture ' + f0(cur.cap_sol / cur.base * 100) + ' %' + (ly && ly.cap_sol ? ' (' + f0(ly.cap_sol / ly.base * 100) + ' % un an avant)' : ''), 'mut'],
+    ['Prix capté éolien', cur.cap_wind == null ? 'n.d.' : f1(cur.cap_wind), '€/MWh', cur.cap_wind == null ? '' : 'taux de capture ' + f0(cur.cap_wind / cur.base * 100) + ' %' + (ly && ly.cap_wind ? ' (' + f0(ly.cap_wind / ly.base * 100) + ' % un an avant)' : ''), 'mut'],
+    ['Heures à prix négatif', f0(cur.neg), 'h', ly ? `${f0(ly.neg)} h en ${moisCourt(ly.m)}` : '', cls(cur.neg, ly && ly.neg, true)],
+    ['Consommation du mois', f1(cur.load), 'TWh', delta(cur.load, ly && ly.load, 'TWh', 1) + (cur.partial ? ' (mois partiel)' : ''), 'mut']
+  ];
+  $('moisKpis').innerHTML = K.map(k => `<div class="kpi"><div class="l">${esc(k[0])}</div><div class="v num">${esc(k[1])}<small>${esc(k[2])}</small></div><div class="d ${k[4]}">${esc(k[3])}</div></div>`).join('');
+
+  const A = last12(0), B = last12(12);
+  const base12 = wavg(A, r => r.base, r => r.hours), sol12 = wavg(A, r => r.cap_sol, r => r.prod.sol), win12 = wavg(A, r => r.cap_wind, wind);
+  const solB = wavg(B, r => r.cap_sol, r => r.prod.sol) / wavg(B, r => r.base, r => r.hours);
+  $('capLead').textContent = A.length < 12 ? '' : `Sur les 12 derniers mois complets (${moisCourt(A[0].m)} à ${moisCourt(A[11].m)}), le solaire a capté ${f1(sol12)} €/MWh en moyenne, soit ${f0(sol12 / base12 * 100)} % du prix base (${f1(base12)} €/MWh)` + (B.length === 12 ? `, contre ${f0(solB * 100)} % sur les 12 mois d'avant` : '') + `. L'éolien a capté ${f1(win12)} €/MWh, soit ${f0(win12 / base12 * 100)} %. Plus le solaire est installé, plus il produit aux mêmes heures et fait baisser le prix qu'il touche : c'est l'effet de cannibalisation à intégrer dans un PPA ou un plan d'affaires merchant.`;
+  const N = M.filter(r => !r.partial), negA = A.reduce((a, r) => a + r.neg, 0), negB = B.reduce((a, r) => a + r.neg, 0);
+  const negMax = N.reduce((a, r) => r.neg > a.neg ? r : a, N[0]);
+  $('negLead').textContent = A.length < 12 ? '' : `${f0(negA)} heures à prix négatif sur les 12 derniers mois complets` + (B.length === 12 ? `, contre ${f0(negB)} sur les 12 mois d'avant` : '') + `. Record de la période : ${moisLong(negMax.m)}, avec ${f0(negMax.neg)} heures. Ces heures se concentrent d'avril à juin, autour de midi, quand la production solaire dépasse la demande.`;
+  const years = [...new Set(M.map(r => r.m.slice(0, 4)))], YC = ['#b9c0c4', '#7d8a92', '#121416', '#e8221f'];
+  $('negLeg').innerHTML = years.map((y, i) => `<span><i style="background:${YC[i + YC.length - years.length]}"></i>${y}</span>`).join('');
+  $('capLeg').innerHTML = [['Prix base', 'var(--ink)'], ['Capté solaire', '#f27406'], ['Capté éolien', '#2f9c86']].map(s => `<span><i style="background:${s[1]}"></i>${s[0]}</span>`).join('');
+
+  // production 12 mois
+  if (A.length === 12 && B.length === 12) {
+    const sum = (R, k) => R.reduce((a, r) => a + (k === 'wind' ? wind(r) : (r.prod[k] || 0)), 0);
+    const keys = ['nuc', 'hyd', 'sol', 'wind', 'gas', 'bio', 'coal'], nm = {...GNAME, wind: 'Éolien'}, col = {...GCOL, wind: '#2f9c86'};
+    const mx = Math.max(...keys.flatMap(k => [sum(A, k), sum(B, k)]));
+    $('yearRows').innerHTML = keys.map(k => { const a = sum(A, k), b = sum(B, k), d = pct(a, b);
+      return `<div class="row"><span>${nm[k]}</span><div class="bar2"><div class="bar"><span style="width:${(a / mx * 100).toFixed(1)}%;background:${col[k]}"></span></div><div class="bar"><span style="width:${(b / mx * 100).toFixed(1)}%;background:${col[k]};opacity:.35"></span></div></div><b>${f1(a)}<small>${isFinite(d) ? (d >= 0 ? '+' : '') + f0(d) + ' %' : ''}</small></b></div>`; }).join('');
+    $('yearLeg').innerHTML = `<span><i style="background:var(--ink)"></i>${moisCourt(A[0].m)} à ${moisCourt(A[11].m)}</span><span><i style="background:var(--ink);opacity:.35"></i>${moisCourt(B[0].m)} à ${moisCourt(B[11].m)}</span>`;
+    const tA = keys.reduce((a, k) => a + sum(A, k), 0), tB = keys.reduce((a, k) => a + sum(B, k), 0), lA = A.reduce((a, r) => a + r.load, 0), lB = B.reduce((a, r) => a + r.load, 0);
+    const sA = sum(A, 'sol'), sB = sum(B, 'sol');
+    $('yearLead').textContent = `La France a produit ${f0(tA)} TWh sur les 12 derniers mois complets (${(tA >= tB ? '+' : '') + f1(pct(tA, tB))} % sur un an) pour une consommation de ${f0(lA)} TWh (${(lA >= lB ? '+' : '') + f1(pct(lA, lB))} %). Le solaire progresse de ${f0(pct(sA, sB))} % à ${f1(sA)} TWh.`;
+  }
+  // tableau
+  const T = M.slice(-13).reverse();
+  $('mTab').innerHTML = T.map(r => `<tr class="${r.partial ? 'part' : ''}"><td>${moisCourt(r.m)}${r.partial ? ' *' : ''}</td><td class="n">${f1(r.base)}</td><td class="n">${r.peak == null ? '' : f1(r.peak)}</td><td class="n">${r.cap_sol == null ? '' : f1(r.cap_sol)}</td><td class="n">${r.cap_sol == null ? '' : f0(r.cap_sol / r.base * 100) + ' %'}</td><td class="n">${r.cap_wind == null ? '' : f1(r.cap_wind)}</td><td class="n">${r.cap_wind == null ? '' : f0(r.cap_wind / r.base * 100) + ' %'}</td><td class="n">${f0(r.neg)}</td><td class="n">${f1(r.prod.nuc)}</td><td class="n">${f1(r.prod.sol)}</td><td class="n">${f1(wind(r))}</td><td class="n">${f1(r.load)}</td></tr>`).join('');
+  renderNb();
+}
+
+let capView = 'eur', nbView = 'daily';
+function drawCap() {
+  const M = EM(); if (!M.length) return;
+  const months = M.map(r => r.m);
+  const s = capView === 'eur'
+    ? [{data: M.map(r => r.base), color: 'var(--ink)', w: 2.5}, {data: M.map(r => r.cap_sol), color: '#f27406'}, {data: M.map(r => r.cap_wind), color: '#2f9c86'}]
+    : [{data: M.map(r => r.cap_sol == null ? null : r.cap_sol / r.base * 100), color: '#f27406'}, {data: M.map(r => r.cap_wind == null ? null : r.cap_wind / r.base * 100), color: '#2f9c86'}];
+  drawLines($('capSvg'), months, s, {unitL: capView === 'eur' ? ' €' : ' %'});
+  $('capTitle').textContent = capView === 'eur' ? 'Prix captés par le solaire et l\'éolien, en €/MWh' : 'Taux de capture : prix capté / prix base, en %';
+  $('capLeg').innerHTML = (capView === 'eur' ? [['Prix base', 'var(--ink)']] : []).concat([['Solaire', '#f27406'], ['Éolien', '#2f9c86']]).map(x => `<span><i style="background:${x[1]}"></i>${x[0]}</span>`).join('');
+}
+function drawNeg() {
+  const M = EM(), svg = $('negSvg'), W = svg.clientWidth, H = svg.clientHeight; if (!M.length || !W) return;
+  const years = [...new Set(M.map(r => r.m.slice(0, 4)))], YC = ['#b9c0c4', '#7d8a92', '#121416', '#e8221f'].slice(-years.length);
+  const P = {l: 40, r: 10, t: 20, b: 26}, N = M.length, mx = Math.max(...M.map(r => r.neg), 10), st = nice(mx / 4), hi = Math.ceil(mx / st) * st;
+  const bw = (W - P.l - P.r) / N, y = v => H - P.b - v / hi * (H - P.t - P.b);
+  let g = axisY(W, H, P, 0, hi, st, v => v);
+  M.forEach((r, i) => {
+    const X = P.l + i * bw, c = YC[years.indexOf(r.m.slice(0, 4))].replace('#121416', 'var(--ink)');
+    g += `<rect x="${X + bw * .14}" y="${y(r.neg)}" width="${bw * .72}" height="${H - P.b - y(r.neg)}" fill="${c}" opacity="${r.partial ? .5 : 1}"><title>${moisLong(r.m)} : ${f0(r.neg)} h</title></rect>`;
+    if (r.neg >= mx * .6) g += `<text x="${X + bw / 2}" y="${y(r.neg) - 5}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink)">${f0(r.neg)}</text>`;
+    if (r.m.endsWith('-01')) g += `<text x="${X + bw / 2}" y="${H - 8}" text-anchor="middle" font-size="12" fill="var(--mut)">${'janv. ' + r.m.slice(2, 4)}</text>`;
+  });
+  svg.innerHTML = g;
+}
+function drawProdM() {
+  const M = EM(); if (!M.length) return;
+  const svg = $('prodMSvg');
+  drawStackBars(svg, M.map(r => r.m), ['nuc', 'hyd', 'won', 'woff', 'sol', 'gas', 'bio', 'coal'].map(k => ({color: GCOL[k], data: M.map(r => r.prod[k] || 0)})), M.map(r => r.partial));
+}
+function drawStackBars(svg, labels, layers, faded) {
+  const W = svg.clientWidth, H = svg.clientHeight; if (!W) return;
+  const P = {l: 36, r: 10, t: 10, b: 26}, N = labels.length;
+  const tot = labels.map((_, i) => layers.reduce((a, l) => a + l.data[i], 0)), st = nice(Math.max(...tot) / 4), hi = Math.ceil(Math.max(...tot) / st) * st;
+  const bw = (W - P.l - P.r) / N, y = v => H - P.b - v / hi * (H - P.t - P.b);
+  let g = axisY(W, H, P, 0, hi, st, v => v);
+  labels.forEach((m, i) => {
+    let b = 0; const X = P.l + i * bw + bw * .12;
+    layers.forEach(l => { const v = l.data[i]; g += `<rect x="${X}" y="${y(b + v)}" width="${bw * .76}" height="${y(b) - y(b + v)}" fill="${l.color}" opacity="${faded[i] ? .45 : 1}"/>`; b += v; });
+    if (m.endsWith('-01')) g += `<text x="${X + bw * .38}" y="${H - 8}" text-anchor="middle" font-size="12" fill="var(--mut)">${'janv. ' + m.slice(2, 4)}</text>`;
+  });
+  svg.innerHTML = g;
+}
+const NBC = {FR: 'var(--ink)', 'DE-LU': '#e8221f', BE: '#7a1fa2', ES: '#f27406', 'IT-North': '#2f9c86', CH: '#2772b2'};
+function drawNb() {
+  const nb = D.elec && D.elec.neighbours; if (!nb) { $('e-voisins').hidden = true; return; }
+  const series = nb.zones.map(z => ({data: nbView === 'daily' ? nb.daily[z.id] : nb.monthly[z.id], color: NBC[z.id], w: z.id === 'FR' ? 3 : 1.6}));
+  drawLines($('nbSvg'), nbView === 'daily' ? nb.dates : nb.months, series, {unitL: ' €', noLast: true, xfmt: nbView === 'daily' ? (m, i) => frDate(nb.dates[i]).slice(0, 5) : null});
+  $('nbLeg').innerHTML = nb.zones.map(z => `<span><i style="background:${NBC[z.id]}"></i>${esc(z.name)}</span>`).join('');
+}
+function renderNb() {
+  const nb = D.elec && D.elec.neighbours; if (!nb) return;
+  const L = nb.dates.length - 1, LM = nb.months.length - 1, today = new Date().toISOString().slice(0, 10);
+  const di = nb.dates[L] === today && L > 0 ? L - 1 : L;
+  $('nbH1').textContent = frDate(nb.dates[di]).slice(0, 5); $('nbH2').textContent = moisCourt(nb.months[LM]); $('nbH3').textContent = moisCourt(nb.months[0]);
+  const fr = nb.daily.FR[di], frm = nb.monthly.FR[LM];
+  const sp = (a, b) => a == null || b == null ? '' : (a - b >= 0 ? '+' : '−') + f1(Math.abs(a - b));
+  $('nbTab').innerHTML = nb.zones.map(z => `<tr><td><i style="display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;background:${NBC[z.id]}"></i>${esc(z.name)}</td><td class="n">${nb.daily[z.id][di] == null ? '' : f1(nb.daily[z.id][di])}</td><td class="n">${z.id === 'FR' ? '' : sp(nb.daily[z.id][di], fr)}</td><td class="n">${nb.monthly[z.id][LM] == null ? '' : f1(nb.monthly[z.id][LM])}</td><td class="n">${z.id === 'FR' ? '' : sp(nb.monthly[z.id][LM], frm)}</td><td class="n">${nb.monthly[z.id][0] == null ? '' : f1(nb.monthly[z.id][0])}</td></tr>`).join('');
+  const cheaper = nb.zones.filter(z => z.id !== 'FR' && nb.monthly[z.id][LM] != null && nb.monthly[z.id][LM] < frm).map(z => z.name);
+  $('nbLead').textContent = `En ${moisLong(nb.months[LM])}, la France est à ${f1(frm)} €/MWh en moyenne. ` + (cheaper.length ? `Moins cher que la France : ${cheaper.join(', ')}. ` : 'C\'est la zone la moins chère de la liste. ') + 'Quand les écarts se resserrent, les interconnexions sont peu saturées et le prix français suit celui de ses voisins, souvent fixé par le gaz.';
+}
+function downloadCsv() {
+  const rows = [['mois', 'base_eur_mwh', 'pointe_eur_mwh', 'capte_solaire_eur_mwh', 'capte_eolien_eur_mwh', 'heures_prix_negatif', 'nucleaire_twh', 'hydraulique_twh', 'solaire_twh', 'eolien_terrestre_twh', 'eolien_mer_twh', 'gaz_twh', 'bioenergies_twh', 'charbon_fioul_twh', 'consommation_twh', 'mois_partiel']];
+  EM().forEach(r => rows.push([r.m, r.base, r.peak, r.cap_sol, r.cap_wind, r.neg, ...['nuc', 'hyd', 'sol', 'won', 'woff', 'gas', 'bio', 'coal'].map(k => r.prod[k]), r.load, r.partial ? 1 : 0]));
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([rows.map(r => r.map(v => v == null ? '' : v).join(';')).join('\n')], {type: 'text/csv'}));
+  a.download = 'terminal-energie-electricite-mensuel.csv'; document.body.appendChild(a); a.click(); a.remove();
 }
 
 let spotView = 'today';
@@ -153,9 +318,9 @@ function drawLines(svg, months, series, opts = {}) {
     if (pts.length) segs.push(pts);
     segs.forEach(p => { g += `<polyline points="${p.join(' ')}" fill="none" stroke="${s.color}" stroke-width="${s.w || 2}" ${s.dash ? 'stroke-dasharray="5 4"' : ''}/>`; });
     const li = s.data.map((v, i) => v == null ? -1 : i).filter(i => i >= 0).pop();
-    if (!opts.right && li != null) g += `<text x="${x(li) + 5}" y="${Y(s.data[li], sc) + 4}" font-size="12" fill="${s.color}">${f1(s.data[li])}</text>`;
+    if (!opts.right && !opts.noLast && li != null) g += `<text x="${x(li) + 5}" y="${Y(s.data[li], sc) + 4}" font-size="12" fill="${s.color}">${f1(s.data[li])}</text>`;
   });
-  months.forEach((m, i) => { if (i % (W < 520 ? 12 : 6) === 0 || i === N - 1) g += `<text x="${x(i)}" y="${H - 8}" text-anchor="middle" font-size="12" fill="var(--mut)">${frMonth(m)}</text>`; });
+  months.forEach((m, i) => { if (i % (W < 520 ? 12 : 6) === 0 || i === N - 1) g += `<text x="${x(i)}" y="${H - 8}" text-anchor="middle" font-size="12" fill="var(--mut)">${esc(opts.xfmt ? opts.xfmt(m, i) : frMonth(m))}</text>`; });
   svg.innerHTML = g;
 }
 function drawRates() {
@@ -251,8 +416,13 @@ function setTech(t, reset) {
 }
 
 // ---------- Démarrage ----------
-const ro = new ResizeObserver(() => { drawMix(); drawSpot(); drawRates(); if (D) drawCross(); });
-['mixSvg', 'spotSvg', 'rateSvg', 'crossSvg'].forEach(id => ro.observe($(id)));
+const ro = new ResizeObserver(() => { drawMix(); drawSpot(); drawRates(); if (D) { drawCross(); drawCap(); drawNeg(); drawProdM(); drawNb(); } });
+['mixSvg', 'spotSvg', 'rateSvg', 'crossSvg', 'capSvg', 'negSvg', 'prodMSvg', 'nbSvg'].forEach(id => ro.observe($(id)));
+function seg(id, set) { $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; document.querySelectorAll('#' + id + ' button').forEach(x => x.setAttribute('aria-pressed', x === b)); set(b.dataset.v); }); }
+seg('prodSeg', v => { prodView = v; drawMix(); });
+seg('capSeg', v => { capView = v; drawCap(); });
+seg('nbSeg', v => { nbView = v; drawNb(); });
+$('csvBtn').addEventListener('click', downloadCsv);
 
 $('profile').value = profile;
 $('profile').addEventListener('change', e => { profile = e.target.value; store.set('te-profile', profile); if (D) renderKpis(); });
@@ -278,8 +448,8 @@ Promise.all([
   $('serA').innerHTML = $('serB').innerHTML = Object.entries(S).map(([k, s]) => `<option value="${k}">${esc(s.name)}</option>`).join('');
   $('serA').value = 'spot'; $('serB').value = 'fr10';
   $('serA').addEventListener('change', drawCross); $('serB').addEventListener('change', drawCross);
-  renderKpis(); renderText(); renderReg();
+  renderKpis(); renderText(); renderReg(); renderElec();
   setTech(store.get('te-tech') === 'wd' ? 'wd' : 'pv', true);
-  drawMix(); drawSpot(); drawRates(); drawCross();
+  drawMix(); drawSpot(); drawRates(); drawCross(); drawCap(); drawNeg(); drawProdM(); drawNb();
 }).catch(e => { $('stamp').textContent = 'Les données n\'ont pas pu être chargées. Recharge la page dans un instant.'; console.error(e); });
 }
