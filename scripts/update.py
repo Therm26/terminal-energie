@@ -20,6 +20,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import elec
+import rates as rates2
 
 PARIS = ZoneInfo("Europe/Paris")
 ROOT = Path(__file__).resolve().parent.parent
@@ -172,6 +173,22 @@ def main():
             except Exception as e:  # noqa: BLE001
                 print(f"elec.{key} : échec, valeur précédente gardée ({e!r})")
         data["elec"] = new
+    months = (data.get("rates") or {}).get("monthly", {}).get("months")
+    if months:
+        old = data.get("fin", {})
+        new = dict(old)
+        for key, fn in (
+            ("curve", lambda: rates2.curve(get)),
+            ("sovereigns", lambda: rates2.sovereigns(get, months)),
+            ("inflation", lambda: rates2.inflation(get, months)),
+            ("credit", lambda: rates2.credit(get, months)),
+        ):
+            try:
+                new[key] = fn()
+                print(f"fin.{key} : ok")
+            except Exception as e:  # noqa: BLE001
+                print(f"fin.{key} : échec, valeur précédente gardée ({e!r})")
+        data["fin"] = new
     if not ok:
         raise SystemExit("Aucune source n'a répondu")
     data["updated"] = datetime.now(PARIS).isoformat(timespec="minutes")
