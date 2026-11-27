@@ -75,10 +75,18 @@ def production(get, start, end):
         hours = set().union(*series) if series else set()
         out[g] = {h: sum(s.get(h, 0) for s in series) for h in hours}
     out["load"] = hourly(d["unix_seconds"], by_name.get("Load", []))
+    # Série brute (pas natif 15 min ou 1 h) pour un prix capté exact
+    u = d["unix_seconds"]
+    dt = (u[1] - u[0]) / 3600 if len(u) > 1 else 1
+    raw = {}
+    for g, names in GROUPS.items():
+        cols = [by_name[n] for n in names if n in by_name]
+        raw[g] = [(s, sum(c[i] or 0 for c in cols)) for i, s in enumerate(u)] if cols else []
+    out["_raw"], out["_dt"] = raw, dt
     return out
 
 
-def month_stats(m, price_h, neg_h, prod):
+def month_stats(m, price_h, neg_h, prod, price_q=None):
     now = time.time()
     hs = [h for h in price_h if month_key(h) == m and h <= now]
     if not hs:
@@ -87,7 +95,23 @@ def month_stats(m, price_h, neg_h, prod):
     pk = [price_h[h] for h in hs if is_peak(h)]
 
     def capture(keys):
+        """Prix capté au pas natif : chaque point de production est valorisé au prix
+        du même quart d'heure, ou de l'heure quand le prix est horaire."""
         num = den = 0.0
+        raw = prod.get("_raw")
+        if raw and price_q is not None:
+            cols = [raw[k] for k in keys if raw.get(k)]
+            if cols:
+                now = time.time()
+                for i, (ts, _) in enumerate(cols[0]):
+                    if ts > now or month_key(ts) != m:
+                        continue
+                    p = price_q.get(ts, price_h.get(ts // 3600 * 3600))
+                    g = sum(c[i][1] for c in cols)
+                    if p is not None and g > 0:
+                        num += p * g
+                        den += g
+                return round(num / den, 1) if den else None
         for h in hs:
             g = sum(prod[k].get(h, 0) for k in keys)
             if g > 0:
@@ -127,21 +151,23 @@ def monthly(get, price_raw, cache):
     prev = (today.replace(day=1) - timedelta(days=1)).strftime("%Y-%m")
     first = (today.replace(day=1) - timedelta(days=31 * (MONTHS_KEPT - 1))).strftime("%Y-%m")
     wanted = months_between(first, cur)[-MONTHS_KEPT:]
-    known = {r["m"]: r for r in cache or [] if r.get("hours", 0) >= 600}
+    known = {r["m"]: r for r in cache or [] if r.get("hours", 0) >= 600 and r.get("v") == 2}
     todo = [m for m in wanted if m not in known or m in (cur, prev)]
     print(f"  mois à calculer : {', '.join(todo) or 'aucun'}")
 
     price_h = hourly(price_raw["unix_seconds"], price_raw["price"])
     neg_h = neg_hours(price_raw["unix_seconds"], price_raw["price"])
+    price_q = {s: p for s, p in zip(price_raw["unix_seconds"], price_raw["price"]) if p is not None}
     for m in todo:
         y, mo = map(int, m.split("-"))
         start = date(y, mo, 1)
         end = (start + timedelta(days=32)).replace(day=1) - timedelta(days=1)
         end = min(end, today)
         prod = production(get, start.isoformat(), end.isoformat())
-        st = month_stats(m, price_h, neg_h, prod)
+        st = month_stats(m, price_h, neg_h, prod, price_q)
         if st:
             st["partial"] = m == cur
+            st["v"] = 2
             known[m] = st
         time.sleep(3)
     return [known[m] for m in wanted if m in known]
