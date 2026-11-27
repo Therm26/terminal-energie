@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Terminal Énergie France</title>
+<meta name="description" content="Les données publiques de l'énergie et des infrastructures en France, sur un écran, mises à jour chaque jour : production RTE, prix spot, taux BCE et OAT, textes, appels d'offres et calculateur de projet.">
+<meta property="og:title" content="Terminal Énergie France">
+<meta property="og:description" content="Prix spot, mix RTE, taux OAT et BCE, appels d'offres CRE et calculateur de TRI, mis à jour chaque jour. Gratuit.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23d4f36b'/%3E%3Cpath d='M18 4 8 18h7l-2 10 10-14h-7z' fill='%23121416'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<nav class="nav" aria-label="Sections">
+<div class="wrap navin">
+<a class="brand" href="#top">Terminal Énergie</a>
+<div class="links scroll">
+<a href="#electricite">Électricité</a><a href="#taux">Taux</a><a href="#croiser">Croiser</a><a href="#reglementation">Textes et agenda</a><a href="#calculateur">Calculateur</a><a href="#methode">Sources</a>
+</div>
+</div>
+</nav>
+
+<header class="band top" id="top">
+<div class="wrap">
+<div class="printonly studyhead">Étude Terminal Énergie France · <span id="studyDate"></span> · profil <span id="studyProfile"></span></div>
+<h1 id="headline">Les chiffres qui font le prix d'un projet d'énergie en France</h1>
+<p>Production RTE, prix spot, taux BCE et OAT, textes et appels d'offres : les données publiques, réunies sur un écran et mises à jour chaque jour. Gratuit, sans compte.</p>
+<div class="tools">
+<label class="inline" for="profile">Ton métier</label>
+<select id="profile">
+<option value="invest">Investisseur infrastructure</option>
+<option value="bank">Banquier project finance</option>
+<option value="dev">Développeur renouvelable</option>
+<option value="buyer">Acheteur d'énergie</option>
+</select>
+<button id="pdfBtn" class="ghost">Exporter l'étude en PDF</button>
+</div>
+<div class="stamp" id="stamp">Chargement des données…</div>
+<div class="kpis" id="kpis"></div>
+</div>
+</header>
+
+<main id="main">
+
+<section class="band sec" id="electricite" data-k="elec">
+<div class="wrap">
+<h2>Marché électricité</h2>
+<p class="lead" id="mixLead"></p>
+<div class="grid2">
+<div>
+<h3>Production par filière sur 24 h, en GW</h3>
+<div class="fig"><svg id="mixSvg" role="img" aria-label="Production d'électricité par filière sur 24 heures"></svg></div>
+<div class="legend" id="mixLeg"></div>
+<div class="src">Source : RTE éCO2mix temps réel via ODRE, pas horaire, heure de Paris.</div>
+</div>
+<div>
+<h3 id="nowTitle">Mix actuel</h3>
+<div class="rows" id="nowRows"></div>
+<div class="src">En GW. Échanges négatifs = exportations.</div>
+</div>
+</div>
+<div class="block">
+<div class="headrow"><h3 id="spotTitle">Prix spot day-ahead France</h3>
+<div class="seg" role="group" aria-label="Période du prix spot" id="spotSeg">
+<button data-v="today" aria-pressed="true">Aujourd'hui</button><button data-v="tomorrow" aria-pressed="false">Demain</button><button data-v="daily" aria-pressed="false">31 jours</button><button data-v="monthly" aria-pressed="false">25 mois</button>
+</div></div>
+<div class="fig sm"><svg id="spotSvg" role="img" aria-label="Prix spot"></svg></div>
+<div class="src" id="spotSrc">Source : EPEX SPOT via Energy-Charts (Fraunhofer ISE), €/MWh hors taxes.</div>
+</div>
+</div>
+</section>
+
+<section class="band sec" id="taux" data-k="taux">
+<div class="wrap">
+<h2>Taux et coût de la dette</h2>
+<p class="lead" id="rateLead"></p>
+<div class="grid2">
+<div>
+<h3>OAT 10 ans, Bund 10 ans, Euribor 3 mois et taux de dépôt BCE, en %</h3>
+<div class="fig"><svg id="rateSvg" role="img" aria-label="Taux sur 25 mois"></svg></div>
+<div class="legend" id="rateLeg"></div>
+<div class="src">Source : BCE Data Portal, moyennes mensuelles (taux de dépôt en fin de mois).</div>
+</div>
+<div>
+<h3>Taux du jour</h3>
+<table><thead><tr><th>Taux</th><th class="n">Niveau</th><th class="n">Date</th></tr></thead><tbody id="rateTab"></tbody></table>
+<p class="note">Un prêt projet coûte à peu près le swap ou l'Euribor plus une marge de 1,3 à 2,2 points selon le risque. Une OAT plus chère relève aussi le rendement que les investisseurs exigent sur leurs fonds propres.</p>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band sec" id="croiser" data-k="cross">
+<div class="wrap">
+<h2>Croiser deux séries</h2>
+<p class="lead">Choisis deux séries mensuelles pour voir si elles bougent ensemble. Le coefficient de corrélation sur 25 mois s'affiche sous le graphique.</p>
+<div class="pick">
+<div><label for="serA">Série 1 (axe gauche)</label><select id="serA"></select></div>
+<div><label for="serB">Série 2 (axe droit)</label><select id="serB"></select></div>
+</div>
+<div class="fig"><svg id="crossSvg" role="img" aria-label="Deux séries croisées"></svg></div>
+<p class="corr" id="corr"></p>
+</div>
+</section>
+
+<section class="band sec" id="reglementation" data-k="reg">
+<div class="wrap">
+<h2>Textes et appels d'offres</h2>
+<p class="lead">Chaque texte avec, en une phrase, ce qu'il change. Filtre par filière ou cherche un mot.</p>
+<div class="filters"><div class="chips" id="chips"></div><input id="q" type="search" placeholder="Chercher : AO10, PPE3, éolien…" aria-label="Chercher un texte"></div>
+<table class="stack"><thead><tr><th>Date</th><th>Texte ou AO</th><th>Ce que ça change</th><th>Source</th></tr></thead><tbody id="regTab"></tbody></table>
+<p class="empty" id="regEmpty" hidden>Aucun texte ne correspond.</p>
+<div class="headrow block"><h3>Agenda des prochaines publications</h3><button id="icsAll" class="ghost small">Tout ajouter à mon calendrier</button></div>
+<table class="stack"><thead><tr><th>Date</th><th>Événement</th><th>Pourquoi le suivre</th><th class="cal">Calendrier</th></tr></thead><tbody id="agTab"></tbody></table>
+<div class="src" id="regMaj"></div>
+</div>
+</section>
+
+<section class="band sec" id="calculateur" data-k="calc">
+<div class="wrap">
+<h2>Calculateur : effet d'une hausse de taux sur un projet</h2>
+<p class="lead">Un parc solaire au sol ou éolien terrestre sous contrat CRE 20 ans, financé en dette amortissable. Change un paramètre, tout se recalcule.</p>
+<div class="calc">
+<div>
+<div class="seg" role="group" aria-label="Technologie" id="techSeg">
+<button data-v="pv" aria-pressed="true">Solaire au sol</button><button data-v="wd" aria-pressed="false">Éolien terrestre</button>
+</div>
+<div class="inputs" id="inputs"></div>
+<p class="note">Tarifs par défaut : prix moyens des lauréats CRE (PV sol 74,13 €/MWh, éolien 77,08 €/MWh). Taux de base : dernier Euribor 3 mois. CAPEX, OPEX et productible sont des ordres de grandeur à remplacer par ceux de ton projet. <button id="resetCalc" class="link">Revenir aux valeurs par défaut</button></p>
+</div>
+<div class="result" aria-live="polite">
+<div class="rl">TRI actionnaire, avant impôt</div>
+<div class="big num" id="rEq"></div>
+<div class="rgrid">
+<div><div class="l">TRI projet</div><div class="v num" id="rPj"></div></div>
+<div><div class="l">DSCR minimum</div><div class="v num" id="rDs"></div></div>
+<div><div class="l">Dette max à DSCR 1,30</div><div class="v num" id="rDm"></div></div>
+</div>
+<div class="scroll"><table><thead><tr><th>Choc de taux</th><th class="n">Taux dette</th><th class="n">TRI equity</th><th class="n">Dette max</th></tr></thead><tbody id="shockTab"></tbody></table></div>
+<p class="rnote">Modèle simplifié : 30 ans, contrat 20 ans puis prix de marché, OPEX indexés à 2 %, dette à annuités constantes, avant impôt.</p>
+</div>
+</div>
+</div>
+</section>
+
+</main>
+
+<section class="band sec" id="methode">
+<div class="wrap">
+<h2>Sources et méthode</h2>
+<div class="cols">
+<p>Les chiffres viennent de sources publiques et gratuites : <a href="https://odre.opendatasoft.com/explore/dataset/eco2mix-national-tr/">RTE éCO2mix via ODRE</a> pour la production et la consommation, <a href="https://www.energy-charts.info/">Energy-Charts (Fraunhofer ISE)</a> pour les prix EPEX SPOT, le <a href="https://data.ecb.europa.eu/">BCE Data Portal</a> pour les taux, la <a href="https://www.cre.fr/">CRE</a> et le Journal officiel pour les textes.</p>
+<p>Un script récupère les données deux fois par jour, à 7h et à 14h (après la publication des prix de demain), et met la page à jour. Si une source ne répond pas, la page garde la dernière valeur et la date affichée en haut reste celle du dernier relevé réussi. Les textes et l'agenda sont tenus à la main.</p>
+<p>Projet personnel de Théophile Herrmann (ESTP, emlyon), inspiré du terminal immobilier de CorpusImmo. Code ouvert sur <a href="https://github.com/Therm26/terminal-energie">GitHub</a>. Rien ici n'est un conseil en investissement.</p>
+</div>
+</div>
+</section>
+
+<script src="app.js"></script>
+</body>
+</html>

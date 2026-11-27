@@ -1,0 +1,19 @@
+{
+  "maj": "2026-11-27",
+  "textes": [
+    {"date": "2026-07-23", "titre": "Cahier des charges AO PV zones non interconnectées, 5e période", "change": "Dépôt du 27/10 au 07/11/2026 pour 60,6 MWc (famille 1) et 88 MWc (famille 2) en Corse et outre-mer.", "tags": ["Solaire", "Appel d'offres"], "source": "CRE n° 2026-164", "url": "https://www.cre.fr/fileadmin/Documents/Deliberations/2026/260723_2026-164_CdC_AO_PV_ZNI_P5.pdf"},
+    {"date": "2026-07-18", "titre": "Décret SNBC3", "change": "Fixe la troisième stratégie nationale bas-carbone et ses budgets carbone, le cadre que suivent prêteurs et investisseurs.", "tags": ["Stratégie"], "source": "Vie-publique", "url": "https://www.vie-publique.fr/questions-reponses/272880-strategie-energetique-quoi-servent-la-ppe-et-la-snbc"},
+    {"date": "2026-06-24", "titre": "Résultats AO PPE2 éolien terrestre, 11e période", "change": "39 projets retenus pour 808 MW à 77,08 €/MWh en moyenne, sur 800 MW appelés : l'AO reste sursouscrit.", "tags": ["Éolien", "Appel d'offres"], "source": "CRE n° 2026-129", "url": "https://www.cre.fr/fileadmin/Documents/Deliberations/2026/260624_2026-129_Eolien_11eP_rapport.pdf"},
+    {"date": "2026-06-12", "titre": "Cahier des charges AO10 éolien en mer", "change": "Onze parcs, environ 10 GW à moitié posé et flottant, offres jusqu'au 12/10/2026 : le plus gros AO offshore lancé en France.", "tags": ["Éolien", "Appel d'offres"], "source": "Ministère", "url": "https://www.ecologie.gouv.fr/politiques-publiques/eolien-mer"},
+    {"date": "2026-05-12", "titre": "Avis de la CRE sur le cahier des charges AO10", "change": "La CRE alerte sur des coûts échoués de raccordement si un lauréat se désiste et demande de mieux intégrer le réseau dans le choix des sites.", "tags": ["Éolien", "Réseaux"], "source": "CRE n° 2026-95", "url": "https://www.cre.fr/fileadmin/Documents/Communiques_de_presse/2026/260520_CP_CRE_AO10.pdf"},
+    {"date": "2026-04-23", "titre": "Plan d'électrification des usages", "change": "Le gouvernement fixe comment faire monter la demande d'électricité, l'autre moitié de la PPE3.", "tags": ["Stratégie"], "source": "Hellio", "url": "https://www.hellio.com/actualites/communiques/programmation-pluriannuelle-de-lenergie-3"},
+    {"date": "2026-02-18", "titre": "Bilan CRE des appels d'offres PPE2", "change": "Prix moyen des lauréats en baisse : 96,48 €/MWh pour le PV sur bâtiment (-5 %), 74,13 €/MWh pour le PV au sol (-10 %).", "tags": ["Solaire", "Éolien", "Appel d'offres"], "source": "CRE", "url": "https://www.cre.fr/fileadmin/Documents/Communiques_de_presse/2026/260218_CP_Rapport_AO_PPE2.pdf"},
+    {"date": "2026-02-13", "titre": "Décret n° 2026-76, PPE3 2026-2035", "change": "Fixe les objectifs par filière jusqu'en 2035 ; renouvellement privilégié pour l'éolien terrestre, révision simplifiée possible en 2027.", "tags": ["Stratégie"], "source": "JO / AFP", "url": "https://www.connaissancedesenergies.org/afp/ppe-3-le-decret-sur-la-feuille-de-route-energetique-publie-au-jo-260213"}
+  ],
+  "agenda": [
+    {"date": "2026-12-17", "titre": "Décision de politique monétaire BCE", "pourquoi": "Fixe le taux de dépôt, base de l'Euribor et du coût de la dette projet.", "heure": "14:15", "url": "https://www.ecb.europa.eu/press/calendars/mgcgc/html/index.fr.html"},
+    {"date": "2026-12-31", "approx": "Fin 2026", "titre": "Rapport du gouvernement prévu par la PPE3", "pourquoi": "Bilan consommation et moyens décarbonés, qui peut ouvrir la révision simplifiée de 2027."},
+    {"date": "2027-01-31", "approx": "Début 2027", "titre": "Avis de la CRE sur les offres AO10", "pourquoi": "Premier signal sur les prix proposés pour l'éolien en mer."},
+    {"date": "2027-02-28", "approx": "Février 2027", "titre": "Désignation des lauréats AO10", "pourquoi": "Attribution d'environ 10 GW d'éolien en mer par la ministre."}
+  ]
+}

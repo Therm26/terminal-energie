@@ -1,0 +1,45 @@
+name: Mise à jour des données
+
+on:
+  schedule:
+    - cron: "0 6 * * *"    # 7h à Paris en hiver
+    - cron: "15 13 * * *"  # 14h15 à Paris en hiver, après la publication des prix de demain
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore: ["data/latest.json"]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Récupérer les données
+        run: python scripts/update.py
+      - name: Enregistrer les données
+        run: |
+          git config user.name "terminal-energie-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/latest.json
+          git diff --cached --quiet || (git commit -m "Données du $(TZ=Europe/Paris date +'%d/%m/%Y %Hh%M')" && git push)
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - id: deploy
+        uses: actions/deploy-pages@v4

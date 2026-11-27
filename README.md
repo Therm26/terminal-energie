@@ -1,0 +1,36 @@
+# Terminal Énergie France
+
+Les données publiques de l'énergie et des infrastructures en France, sur un écran, mises à jour deux fois par jour.
+
+**Site : https://therm26.github.io/terminal-energie/**
+
+## Ce qu'on y trouve
+
+- **Marché électricité** : production par filière sur 24 h, mix en direct, prix spot day-ahead (aujourd'hui, demain, 31 jours, 25 mois)
+- **Taux** : OAT 10 ans, Bund 10 ans, Euribor 3 mois, taux de dépôt BCE, €STR
+- **Croiser deux séries** : graphique à double axe et corrélation sur 25 mois
+- **Textes et appels d'offres** : chaque texte avec ce qu'il change en une phrase, filtres par filière, agenda exportable vers ton calendrier (.ics)
+- **Calculateur** : TRI projet, TRI actionnaire, DSCR et capacité d'endettement d'un parc solaire ou éolien, avec chocs de taux de +100 à +300 pb
+- **Profils métier** : investisseur, banquier project finance, développeur, acheteur d'énergie
+- **Export PDF** de la page en étude datée
+
+## Sources
+
+| Donnée | Source |
+|---|---|
+| Production, consommation, CO2 | RTE éCO2mix temps réel via [ODRE](https://odre.opendatasoft.com/explore/dataset/eco2mix-national-tr/) |
+| Prix spot France | EPEX SPOT via [Energy-Charts](https://www.energy-charts.info/) (Fraunhofer ISE) |
+| Taux | [BCE Data Portal](https://data.ecb.europa.eu/) |
+| Textes, AO, agenda | CRE, Journal officiel, ministère (tenus à la main dans `data/reglementation.json`) |
+
+## Fonctionnement
+
+- `scripts/update.py` interroge les sources (Python standard, aucune dépendance) et écrit `data/latest.json`
+- `.github/workflows/update.yml` le lance chaque jour à 7h et 14h15 (heure de Paris en hiver), puis publie le site sur GitHub Pages
+- Le site est statique (`index.html`, `style.css`, `app.js`) et lit les deux fichiers JSON
+
+Pour ajouter un texte ou une date d'agenda, modifie `data/reglementation.json` et pousse : le site se republie.
+
+Lancer en local : `python scripts/update.py && python -m http.server`, puis ouvrir http://localhost:8000.
+
+Projet personnel de Théophile Herrmann. Rien ici n'est un conseil en investissement.
