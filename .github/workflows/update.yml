@@ -38,8 +38,10 @@ jobs:
           git add data/latest.json
           git diff --cached --quiet || (git commit -m "Données du $(TZ=Europe/Paris date +'%d/%m/%Y %Hh%M')" && git pull --rebase -X theirs origin main && git push)
       - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v4
         with:
           path: .
+      - name: Laisser l'artefact se propager
+        run: sleep 15
       - id: deploy
         uses: actions/deploy-pages@v4
