@@ -19,21 +19,25 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+import elec
+
 PARIS = ZoneInfo("Europe/Paris")
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "data" / "latest.json"
+PRICE_RAW = {}
 UA = {"User-Agent": "terminal-energie (github.com/Therm26/terminal-energie)"}
 
 
-def get(url, tries=3):
+def get(url, tries=4):
     for i in range(tries):
         try:
             req = urllib.request.Request(url, headers=UA)
-            with urllib.request.urlopen(req, timeout=60) as r:
+            with urllib.request.urlopen(req, timeout=90) as r:
                 return r.read().decode("utf-8")
         except Exception as e:  # noqa: BLE001
             print(f"  essai {i + 1} échoué : {url[:90]} ({e})")
-            time.sleep(4)
+            # Energy-Charts limite le nombre d'appels : on attend plus longtemps sur un 429
+            time.sleep(20 * (i + 1) if "429" in str(e) else 4)
     raise RuntimeError(url)
 
 
@@ -82,6 +86,7 @@ def spot():
     start = today.replace(day=1) - timedelta(days=760)
     url = f"https://api.energy-charts.info/price?bzn=FR&start={start}&end={today + timedelta(days=2)}"
     d = json.loads(get(url))
+    PRICE_RAW.update(d)
     days, months, hourly = OrderedDict(), OrderedDict(), {}
     for s, p in zip(d["unix_seconds"], d["price"]):
         if p is None:
@@ -153,6 +158,20 @@ def main():
             print(f"{key} : ok")
         except Exception as e:  # noqa: BLE001
             print(f"{key} : échec, valeur précédente gardée ({e})")
+    if PRICE_RAW:
+        old = data.get("elec", {})
+        new = dict(old)
+        for key, fn in (
+            ("monthly", lambda: elec.monthly(get, PRICE_RAW, old.get("monthly"))),
+            ("week", lambda: elec.week(get, PRICE_RAW)),
+            ("neighbours", lambda: elec.neighbours(get)),
+        ):
+            try:
+                new[key] = fn()
+                print(f"elec.{key} : ok")
+            except Exception as e:  # noqa: BLE001
+                print(f"elec.{key} : échec, valeur précédente gardée ({e!r})")
+        data["elec"] = new
     if not ok:
         raise SystemExit("Aucune source n'a répondu")
     data["updated"] = datetime.now(PARIS).isoformat(timespec="minutes")
