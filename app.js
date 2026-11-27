@@ -77,11 +77,6 @@ function renderText() {
   const vals = [n.nuc, n.hyd, n.sol, n.gaz, n.eol, n.bio, n.foss];
   $('nowRows').innerHTML = SRC.map((s, i) => `<div class="row"><span>${s[0]}</span><div class="bar"><span style="width:${(vals[i] / prod * 100).toFixed(1)}%;background:${s[1]}"></span></div><b>${f1(vals[i])}</b></div>`).join('') +
     `<div class="row"><span>Échanges</span><div class="bar"><span style="width:${Math.min(100, Math.abs(n.ech) / prod * 100).toFixed(1)}%;background:var(--mut)"></span></div><b>${n.ech < 0 ? '−' : '+'}${f1(Math.abs(n.ech))}</b></div>`;
-  const d12 = (m.fr10[L] - m.fr10[L - 12]) * 100, spr = (m.fr10[L] - m.de10[L]) * 100;
-  $('rateLead').textContent = `L'OAT 10 ans est à ${f2(m.fr10[L])} % en ${frMonth(m.months[L])}, ${d12 >= 0 ? '+' : ''}${f0(d12)} pb sur un an, et l'écart avec le Bund atteint ${f0(spr)} pb. L'Euribor 3 mois est à ${f2(m.e3m[L])} %. Le calculateur plus bas montre ce que 100 pb de plus retirent au TRI d'un parc.`;
-  const RT = [['Taux de dépôt BCE', D.rates.dfr], ['Refinancement principal BCE', D.rates.mro], ['€STR', D.rates.estr], ['Euribor 3 mois (moy. mensuelle)', [m.e3m[L], frMonth(m.months[L])]], ['OAT 10 ans (moy. mensuelle)', [m.fr10[L], frMonth(m.months[L])]], ['Bund 10 ans (moy. mensuelle)', [m.de10[L], frMonth(m.months[L])]]];
-  $('rateTab').innerHTML = RT.map(r => `<tr><td>${esc(r[0])}</td><td class="n">${f2(r[1][0])} %</td><td class="n">${esc(r[1][1])}</td></tr>`).join('');
-  $('rateLeg').innerHTML = [['OAT 10 ans', 'var(--ink)'], ['Bund 10 ans', '#7d8a92'], ['Euribor 3M', '#2772b2'], ['Taux de dépôt BCE', '#e4a800']].map(s => `<span><i style="background:${s[1]}"></i>${s[0]}</span>`).join('');
 }
 
 // ---------- Graphiques ----------
@@ -307,12 +302,14 @@ function drawLines(svg, months, series, opts = {}) {
   const P = {l: 44, r: opts.right ? 52 : 44, t: 12, b: 26}, N = months.length;
   const x = i => P.l + i * (W - P.l - P.r) / (N - 1);
   const scale = arr => { const v = arr.filter(a => a != null), mn = Math.min(...v), mx = Math.max(...v), st = nice((mx - mn) / 4 || 1); return {lo: Math.floor(mn / st) * st, hi: Math.ceil(mx / st) * st, st}; };
-  const left = scale(series.filter(s => !s.right).flatMap(s => s.data));
+  const left = scale(series.filter(s => !s.right).flatMap(s => s.area ? [...s.area.lo, ...s.area.hi] : s.data).concat(opts.zero ? [0] : []));
   const right = opts.right ? scale(series.filter(s => s.right).flatMap(s => s.data)) : null;
   const Y = (v, sc) => H - P.b - (v - sc.lo) / (sc.hi - sc.lo) * (H - P.t - P.b);
   let g = axisY(W, H, P, left.lo, left.hi, left.st, v => fmt(v, left.st < 1 ? 1 : 0) + (opts.unitL || ''));
   if (right) g += axisY(W, H, P, right.lo, right.hi, right.st, v => fmt(v, right.st < 1 ? 1 : 0) + (opts.unitR || ''), 'r');
-  series.forEach(s => {
+  if (left.lo < 0 && left.hi > 0) g += `<line x1="${P.l}" x2="${W - P.r}" y1="${Y(0, left)}" y2="${Y(0, left)}" stroke="var(--mut)" stroke-width="1"/>`;
+  series.filter(s => s.area).forEach(s => { const a = s.area, idx = a.lo.map((v, i) => i).filter(i => a.lo[i] != null && a.hi[i] != null); g += `<polygon points="${idx.map(i => x(i) + ',' + Y(a.hi[i], left)).join(' ')} ${idx.slice().reverse().map(i => x(i) + ',' + Y(a.lo[i], left)).join(' ')}" fill="${s.color}" opacity=".22"/>`; });
+  series.filter(s => !s.area).forEach(s => {
     const sc = s.right ? right : left; let pts = [], segs = [];
     s.data.forEach((v, i) => { if (v == null) { if (pts.length) segs.push(pts); pts = []; } else pts.push(x(i) + ',' + Y(v, sc)); });
     if (pts.length) segs.push(pts);
@@ -320,12 +317,101 @@ function drawLines(svg, months, series, opts = {}) {
     const li = s.data.map((v, i) => v == null ? -1 : i).filter(i => i >= 0).pop();
     if (!opts.right && !opts.noLast && li != null) g += `<text x="${x(li) + 5}" y="${Y(s.data[li], sc) + 4}" font-size="12" fill="${s.color}">${f1(s.data[li])}</text>`;
   });
-  months.forEach((m, i) => { if (i % (W < 520 ? 12 : 6) === 0 || i === N - 1) g += `<text x="${x(i)}" y="${H - 8}" text-anchor="middle" font-size="12" fill="var(--mut)">${esc(opts.xfmt ? opts.xfmt(m, i) : frMonth(m))}</text>`; });
+  months.forEach((m, i) => { if (opts.tick ? opts.tick(i, W) : (i % (W < 520 ? 12 : 6) === 0 || i === N - 1)) g += `<text x="${x(i)}" y="${H - 8}" text-anchor="middle" font-size="12" fill="var(--mut)">${esc(opts.xfmt ? opts.xfmt(m, i) : frMonth(m))}</text>`; });
   svg.innerHTML = g;
 }
-function drawRates() {
-  if (!D) return; const m = D.rates.monthly;
-  drawLines($('rateSvg'), m.months, [{data: m.fr10, color: 'var(--ink)', w: 2.5}, {data: m.de10, color: '#7d8a92'}, {data: m.e3m, color: '#2772b2'}, {data: m.dfr, color: '#e4a800', dash: 1}], {unitL: ' %'});
+
+// ---------- Taux et financement ----------
+const SCOL = {FR: 'var(--ink)', DE: '#7d8a92', IT: '#2f9c86', ES: '#f27406', BE: '#7a1fa2', NL: '#2772b2', PT: '#e8221f'};
+let curveView = 'all';
+const F = () => D.fin || {};
+const sgn = (v, d = 0) => (v >= 0 ? '+' : '−') + fmt(Math.abs(v), d);
+const at = (arr, i) => (i >= 0 && i < arr.length ? arr[i] : null);
+function finCore() {
+  const m = D.rates.monthly, L = m.months.length - 1, f = F(), inf = f.inflation;
+  const infFR = inf ? inf.FR.filter(v => v != null) : [], infLast = infFR.length ? infFR[infFR.length - 1] : null;
+  const infMonth = inf ? inf.months[inf.FR.map((v, i) => v == null ? -1 : i).filter(i => i >= 0).pop()] : null;
+  const realM = inf ? m.months.map((mo, i) => { const k = inf.months.indexOf(mo); return k >= 0 && inf.FR[k] != null ? m.fr10[i] - inf.FR[k] : null; }) : [];
+  return {m, L, f, inf, infLast, infMonth, realM};
+}
+function renderFin() {
+  const {m, L, f, infLast, infMonth, realM} = finCore();
+  const sv = f.sovereigns, c = f.curve, cr = f.credit;
+  ['t-courbe', 't-jour'].forEach(id => $(id).hidden = !c); $('t-souv').hidden = !sv; $('t-infl').hidden = !f.inflation; $('t-credit').hidden = !cr;
+  const spr = (m.fr10[L] - m.de10[L]) * 100;
+  const it = sv ? at(sv.values.IT, sv.months.indexOf(m.months[L])) : null;
+  const slope = c ? (c.today.all[MATSI('10Y')] - c.today.all[MATSI('2Y')]) * 100 : null;
+  const realL = realM.filter(v => v != null).pop();
+  const K = [
+    ['OAT 10 ans, ' + frMonth(m.months[L]), f2(m.fr10[L]), '%', sgn((m.fr10[L] - m.fr10[L - 12]) * 100) + ' pb sur 12 mois', m.fr10[L] >= m.fr10[L - 12] ? 'up' : 'dn'],
+    ['Écart OAT-Bund', f0(spr), 'pb', 'contre ' + f0((m.fr10[L - 12] - m.de10[L - 12]) * 100) + ' pb un an avant', 'mut'],
+    ['Écart OAT-Italie', it == null ? 'n.d.' : sgn((m.fr10[L] - it) * 100), 'pb', it == null ? '' : (m.fr10[L] > it ? 'la France emprunte plus cher que l\'Italie' : 'la France emprunte moins cher que l\'Italie'), it != null && m.fr10[L] > it ? 'up' : 'mut'],
+    ['Inflation France' + (infMonth ? ', ' + frMonth(infMonth) : ''), infLast == null ? 'n.d.' : f1(infLast), '%', 'IPCH sur un an', 'mut'],
+    ['Taux réel 10 ans approché', realL == null ? 'n.d.' : f1(realL), '%', 'OAT moins inflation', 'mut'],
+    ['Pente 10 ans - 2 ans', slope == null ? 'n.d.' : sgn(slope), 'pb', 'courbe zone euro au ' + (c ? frDate(c.today.date).slice(0, 5) : ''), 'mut']
+  ];
+  $('finKpis').innerHTML = K.map(k => `<div class="kpi"><div class="l">${esc(k[0])}</div><div class="v num">${esc(k[1])}<small>${esc(k[2])}</small></div><div class="d ${k[4]}">${esc(k[3])}</div></div>`).join('');
+  $('rateLead').textContent = `L'OAT 10 ans est à ${f2(m.fr10[L])} % en ${frMonth(m.months[L])}, ${sgn((m.fr10[L] - m.fr10[L - 12]) * 100)} pb sur un an, et l'écart avec le Bund atteint ${f0(spr)} pb.` + (it != null && m.fr10[L] > it ? ` La France emprunte désormais plus cher que l'Italie (${f2(it)} %).` : '') + ` L'Euribor 3 mois est à ${f2(m.e3m[L])} % et le taux de dépôt de la BCE à ${f2(D.rates.dfr[0])} %.`;
+  if (c) {
+    const i10 = MATSI('10Y'), i2 = MATSI('2Y'), i30 = MATSI('30Y'), t = c.today.all, y = c.y1.all;
+    $('curveLead').textContent = `Au ${frDate(c.today.date)}, l'État moyen de la zone euro emprunte à ${f2(t[i2])} % sur 2 ans, ${f2(t[i10])} % sur 10 ans et ${f2(t[i30])} % sur 30 ans. En un an, le 10 ans a pris ${sgn((t[i10] - y[i10]) * 100)} pb et la pente 2-10 ans est passée de ${sgn((y[i10] - y[i2]) * 100)} à ${sgn((t[i10] - t[i2]) * 100)} pb.` + ((t[i10] - t[i2]) < (y[i10] - y[i2]) ? ' Les taux courts ont monté plus vite que les taux longs : la courbe s\'aplatit.' : ' Les taux longs ont monté plus vite que les taux courts : la courbe se pentifie, ce qui renchérit surtout la dette longue des infrastructures.');
+    const d = c.daily, n = d.dates.length - 1, i1y = d.dates.findIndex(x => x >= shiftYear(d.dates[n], -1));
+    $('dailyLead').textContent = `Le 10 ans zone euro est à ${f2(d.all10[n])} % au ${frDate(d.dates[n])}, contre ${f2(d.all10[i1y])} % un an plus tôt. Plus haut sur deux ans : ${f2(Math.max(...d.all10.filter(v => v != null)))} %. Le taux de dépôt est passé de ${f2(d.dfr[i1y])} % à ${f2(d.dfr[n])} %.`;
+  }
+  if (sv) {
+    const k = sv.months.length - 1, k12 = Math.max(0, k - 12), de = sv.values.DE[k], fr = sv.values.FR[k];
+    $('souvH1').textContent = frMonth(sv.months[k]);
+    const rows = sv.countries.map(c => ({...c, v: sv.values[c.id][k], v12: sv.values[c.id][k12]})).filter(r => r.v != null).sort((a, b) => b.v - a.v);
+    $('souvTab').innerHTML = rows.map(r => `<tr><td><i style="display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;background:${SCOL[r.id]}"></i>${esc(r.name)}</td><td class="n">${f2(r.v)} %</td><td class="n">${r.id === 'DE' ? '' : sgn((r.v - de) * 100)}</td><td class="n">${r.id === 'FR' ? '' : sgn((r.v - fr) * 100)}</td><td class="n">${r.v12 == null ? '' : sgn((r.v - r.v12) * 100) + ' pb'}</td></tr>`).join('');
+    const rank = rows.findIndex(r => r.id === 'FR') + 1;
+    $('souvLead').textContent = `En ${frMonth(sv.months[k])}, la France paie ${f2(fr)} % à 10 ans : ${rank === 1 ? 'le taux le plus élevé' : rank + 'e taux le plus élevé'} des ${rows.length} pays suivis, ${f0((fr - de) * 100)} pb au-dessus de l'Allemagne. Un an plus tôt, l'écart avec l'Allemagne était de ${f0((sv.values.FR[k12] - sv.values.DE[k12]) * 100)} pb. Pour un projet, cet écart pèse sur le taux sans risque retenu dans le coût des fonds propres.`;
+    $('souvLeg').innerHTML = sv.countries.map(c => `<span><i style="background:${SCOL[c.id]}"></i>${esc(c.name)}</span>`).join('');
+  }
+  if (f.inflation) {
+    const inf = f.inflation, ea = inf.EA.filter(v => v != null).pop();
+    const k = inf.FR.map((v, i) => v == null ? -1 : i).filter(i => i >= 0).pop(), k12 = Math.max(0, k - 12);
+    $('inflLead').textContent = `L'inflation française est à ${f1(inf.FR[k])} % sur un an en ${frMonth(inf.months[k])}, contre ${f1(inf.FR[k12])} % un an plus tôt, et ${f1(ea)} % dans la zone euro. Avec une OAT à ${f2(m.fr10[L])} %, le taux réel approché ressort à ${f1(realL)} %. Une inflation durable fait monter les OPEX d'un parc et réduit la valeur réelle de ses revenus si son tarif n'est pas entièrement indexé.`;
+    $('inflLeg').innerHTML = [['Inflation France', '#e8221f'], ['Inflation zone euro', '#7d8a92'], ['Taux réel approché', 'var(--ink)']].map(x => `<span><i style="background:${x[1]}"></i>${x[0]}</span>`).join('');
+  }
+  const e = m.e3m[L];
+  $('detteLead').textContent = `Avec un Euribor 3 mois à ${f2(e)} %, une dette projet à taux variable coûte autour de ${f1(e + 1.3)} à ${f1(e + 2.2)} %, contre ${f1(m.e3m[L - 12] + 1.3)} à ${f1(m.e3m[L - 12] + 2.2)} % il y a un an. Les prêteurs imposent en général une couverture de taux (swap) sur 70 à 100 % de la dette : le coût fixé dépend alors du swap du jour plus la marge.`;
+  $('detteLeg').innerHTML = [['Euribor 3 mois', '#2772b2'], ['Fourchette Euribor + 1,3 à 2,2 pts', '#2772b2']].map((x, i) => `<span><i style="background:${x[1]};opacity:${i ? .3 : 1}"></i>${x[0]}</span>`).join('');
+  if (cr) {
+    const k = cr.cbi.length - 1, mo = cr.months[k], ie = m.months.indexOf(mo);
+    $('creditLead').textContent = `Une entreprise française empruntait en moyenne à ${f2(cr.cbi[k])} % en ${frMonth(mo)}, contre ${f2(cr.cbi[Math.max(0, k - 12)])} % un an plus tôt` + (ie >= 0 ? `, soit ${f0((cr.cbi[k] - m.e3m[ie]) * 100)} pb au-dessus de l'Euribor 3 mois.` : '.');
+    $('creditLeg').innerHTML = [['Coût du crédit aux entreprises', 'var(--ink)'], ['Euribor 3 mois', '#2772b2']].map(x => `<span><i style="background:${x[1]}"></i>${x[0]}</span>`).join('');
+  }
+  // tableau des taux du jour
+  const yr = (arr) => at(arr, L - 12);
+  const RT = [['Taux de dépôt BCE', D.rates.dfr[0], D.rates.dfr[1], c ? c.daily.dfr[c.daily.dates.findIndex(x => x >= shiftYear(c.daily.dates[c.daily.dates.length - 1], -1))] : null],
+    ['Refinancement principal BCE', D.rates.mro[0], D.rates.mro[1], null], ['€STR', D.rates.estr[0], D.rates.estr[1], null],
+    ['Euribor 3 mois (moy. mensuelle)', m.e3m[L], frMonth(m.months[L]), yr(m.e3m)]];
+  if (c) { const i2 = MATSI('2Y'), i10 = MATSI('10Y'), i30 = MATSI('30Y'); RT.push(['Zone euro 2 ans', c.today.all[i2], frDate(c.today.date), c.y1.all[i2]], ['Zone euro 10 ans', c.today.all[i10], frDate(c.today.date), c.y1.all[i10]], ['Zone euro 10 ans AAA', c.today.aaa[i10], frDate(c.today.date), c.y1.aaa[i10]], ['Zone euro 30 ans', c.today.all[i30], frDate(c.today.date), c.y1.all[i30]]); }
+  RT.push(['OAT 10 ans (moy. mensuelle)', m.fr10[L], frMonth(m.months[L]), yr(m.fr10)], ['Bund 10 ans (moy. mensuelle)', m.de10[L], frMonth(m.months[L]), yr(m.de10)]);
+  if (cr) RT.push(['Crédit aux entreprises France', cr.cbi[cr.cbi.length - 1], frMonth(cr.months[cr.months.length - 1]), cr.cbi[Math.max(0, cr.cbi.length - 13)]]);
+  $('rateTab').innerHTML = RT.map(r => `<tr><td>${esc(r[0])}</td><td class="n">${f2(r[1])} %</td><td class="n">${esc(r[2])}</td><td class="n">${r[3] == null ? '' : f2(r[3]) + ' %'}</td></tr>`).join('');
+}
+function MATSI(mat) { return F().curve ? F().curve.mats.indexOf(mat) : -1; }
+function shiftYear(iso, n) { return (+iso.slice(0, 4) + n) + iso.slice(4); }
+function drawFin() {
+  if (!D) return;
+  const {m, f, inf, realM} = finCore(), c = f.curve;
+  if (c) {
+    const v = curveView;
+    drawLines($('curveSvg'), c.mats, [{data: c.y1[v], color: '#b9c0c4'}, {data: c.m3[v], color: '#7d8a92', dash: 1}, {data: c.today[v], color: 'var(--ink)', w: 3}], {unitL: ' %', noLast: true, tick: (i, W) => W >= 620 || ['1Y', '5Y', '10Y', '20Y', '30Y'].includes(c.mats[i]), xfmt: x => x.replace('M', ' mois').replace('Y', ' ans').replace('1 ans', '1 an')});
+    $('curveTitle').textContent = 'Courbe des taux souverains de la zone euro' + (v === 'aaa' ? ', États notés AAA' : ', tous émetteurs') + ', en %';
+    $('curveLeg').innerHTML = [[frDate(c.today.date), 'var(--ink)'], [frDate(c.m3.date) + ' (3 mois avant)', '#7d8a92'], [frDate(c.y1.date) + ' (1 an avant)', '#b9c0c4']].map(x => `<span><i style="background:${x[1]}"></i>${x[0]}</span>`).join('');
+    const d = c.daily;
+    drawLines($('dailySvg'), d.dates, [{data: d.dfr, color: '#e4a800', w: 2}, {data: d.all2, color: '#2772b2'}, {data: d.all10, color: 'var(--ink)', w: 2.5}], {unitL: ' %', xfmt: x => MOIS[+x.slice(5, 7) - 1] + ' ' + x.slice(2, 4), tick: (i, W) => { const x = d.dates[i], p = d.dates[i - 1]; return p && x.slice(5, 7) !== p.slice(5, 7) && (+x.slice(5, 7) - 1) % (W < 520 ? 6 : 3) === 0; }});
+    $('dailyLeg').innerHTML = [['10 ans zone euro', 'var(--ink)'], ['2 ans zone euro', '#2772b2'], ['Taux de dépôt BCE', '#e4a800']].map(x => `<span><i style="background:${x[1]}"></i>${x[0]}</span>`).join('');
+  }
+  if (f.sovereigns) { const sv = f.sovereigns; drawLines($('souvSvg'), sv.months, sv.countries.map(c => ({data: sv.values[c.id], color: SCOL[c.id], w: c.id === 'FR' ? 3 : 1.6})), {unitL: ' %', noLast: true}); }
+  if (inf) {
+    const al = mo => inf.FR[inf.months.indexOf(mo)] ?? null, ale = mo => inf.EA[inf.months.indexOf(mo)] ?? null;
+    drawLines($('inflSvg'), m.months, [{data: m.months.map(ale), color: '#7d8a92'}, {data: m.months.map(al), color: '#e8221f', w: 2.5}, {data: realM, color: 'var(--ink)', w: 2.5}], {unitL: ' %', zero: true});
+  }
+  drawLines($('detteSvg'), m.months, [{area: {lo: m.e3m.map(v => v + 1.3), hi: m.e3m.map(v => v + 2.2)}, color: '#2772b2', data: []}, {data: m.e3m, color: '#2772b2', w: 2.5}], {unitL: ' %', zero: true});
+  if (f.credit) { const cr = f.credit; drawLines($('creditSvg'), cr.months, [{data: cr.months.map(mo => { const i = m.months.indexOf(mo); return i >= 0 ? m.e3m[i] : null; }), color: '#2772b2'}, {data: cr.cbi, color: 'var(--ink)', w: 2.5}], {unitL: ' %'}); }
 }
 
 // ---------- Croiser ----------
@@ -416,12 +502,13 @@ function setTech(t, reset) {
 }
 
 // ---------- Démarrage ----------
-const ro = new ResizeObserver(() => { drawMix(); drawSpot(); drawRates(); if (D) { drawCross(); drawCap(); drawNeg(); drawProdM(); drawNb(); } });
-['mixSvg', 'spotSvg', 'rateSvg', 'crossSvg', 'capSvg', 'negSvg', 'prodMSvg', 'nbSvg'].forEach(id => ro.observe($(id)));
+const ro = new ResizeObserver(() => { drawMix(); drawSpot(); if (D) { drawFin(); drawCross(); drawCap(); drawNeg(); drawProdM(); drawNb(); } });
+['mixSvg', 'spotSvg', 'curveSvg', 'dailySvg', 'souvSvg', 'inflSvg', 'detteSvg', 'creditSvg', 'crossSvg', 'capSvg', 'negSvg', 'prodMSvg', 'nbSvg'].forEach(id => ro.observe($(id)));
 function seg(id, set) { $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; document.querySelectorAll('#' + id + ' button').forEach(x => x.setAttribute('aria-pressed', x === b)); set(b.dataset.v); }); }
 seg('prodSeg', v => { prodView = v; drawMix(); });
 seg('capSeg', v => { capView = v; drawCap(); });
 seg('nbSeg', v => { nbView = v; drawNb(); });
+seg('curveSeg', v => { curveView = v; drawFin(); });
 $('csvBtn').addEventListener('click', downloadCsv);
 
 $('profile').value = profile;
@@ -450,6 +537,6 @@ Promise.all([
   $('serA').addEventListener('change', drawCross); $('serB').addEventListener('change', drawCross);
   renderKpis(); renderText(); renderReg(); renderElec();
   setTech(store.get('te-tech') === 'wd' ? 'wd' : 'pv', true);
-  drawMix(); drawSpot(); drawRates(); drawCross(); drawCap(); drawNeg(); drawProdM(); drawNb();
+  renderFin(); drawMix(); drawSpot(); drawFin(); drawCross(); drawCap(); drawNeg(); drawProdM(); drawNb();
 }).catch(e => { $('stamp').textContent = 'Les données n\'ont pas pu être chargées. Recharge la page dans un instant.'; console.error(e); });
 }

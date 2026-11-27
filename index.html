@@ -132,18 +132,66 @@
 <div class="wrap">
 <h2>Taux et coût de la dette</h2>
 <p class="lead" id="rateLead"></p>
+<div class="subnav scroll" aria-label="Rubriques taux">
+<a href="#t-courbe">Courbe des taux</a><a href="#t-jour">Taux au jour le jour</a><a href="#t-souv">Taux souverains</a><a href="#t-infl">Inflation et taux réel</a><a href="#t-dette">Dette projet</a><a href="#t-credit">Crédit aux entreprises</a><a href="#t-table">Taux du jour</a>
+</div>
+<div class="kpis inner" id="finKpis"></div>
+
+<div class="block" id="t-courbe">
+<div class="headrow"><h3 id="curveTitle">Courbe des taux souverains de la zone euro, en %</h3>
+<div class="seg" role="group" aria-label="Notation" id="curveSeg"><button data-v="all" aria-pressed="true">Tous émetteurs</button><button data-v="aaa" aria-pressed="false">Notés AAA</button></div></div>
+<p class="lead" id="curveLead"></p>
+<div class="fig"><svg id="curveSvg" role="img" aria-label="Courbe des taux par maturité"></svg></div>
+<div class="legend" id="curveLeg"></div>
+<div class="src">Source : BCE, courbe zéro-coupon estimée sur les obligations d'État de la zone euro (« tous émetteurs » ou seulement les États notés AAA). La BCE ne publie pas de courbe propre à la France : l'OAT 10 ans figure plus bas, en moyenne mensuelle.</div>
+</div>
+
+<div class="block" id="t-jour">
+<h3>Taux 2 ans, 10 ans et taux de dépôt BCE au jour le jour, en %</h3>
+<p class="lead" id="dailyLead"></p>
+<div class="fig"><svg id="dailySvg" role="img" aria-label="Taux quotidiens sur deux ans"></svg></div>
+<div class="legend" id="dailyLeg"></div>
+<div class="src">Source : BCE, courbe zone euro tous émetteurs et taux de la facilité de dépôt, données quotidiennes.</div>
+</div>
+
+<div class="block" id="t-souv">
+<h3>Taux souverains à 10 ans, moyenne mensuelle en %</h3>
+<p class="lead" id="souvLead"></p>
 <div class="grid2">
-<div>
-<h3>OAT 10 ans, Bund 10 ans, Euribor 3 mois et taux de dépôt BCE, en %</h3>
-<div class="fig"><svg id="rateSvg" role="img" aria-label="Taux sur 25 mois"></svg></div>
-<div class="legend" id="rateLeg"></div>
-<div class="src">Source : BCE Data Portal, moyennes mensuelles (taux de dépôt en fin de mois).</div>
+<div><div class="fig"><svg id="souvSvg" role="img" aria-label="Taux souverains 10 ans par pays"></svg></div><div class="legend" id="souvLeg"></div></div>
+<div><div class="scroll"><table class="nbtab"><thead><tr><th>Pays</th><th class="n" id="souvH1">Taux</th><th class="n">Écart Bund</th><th class="n">Écart France</th><th class="n">Sur 12 mois</th></tr></thead><tbody id="souvTab"></tbody></table></div></div>
 </div>
-<div>
+<div class="src">Source : BCE, taux des emprunts d'État à long terme utilisés pour les critères de Maastricht.</div>
+</div>
+
+<div class="block" id="t-infl">
+<h3>Inflation et taux réel en France, en %</h3>
+<p class="lead" id="inflLead"></p>
+<div class="fig sm"><svg id="inflSvg" role="img" aria-label="Inflation et taux réel"></svg></div>
+<div class="legend" id="inflLeg"></div>
+<div class="src">Inflation : IPCH en glissement annuel (Eurostat). Taux réel approché : OAT 10 ans moins l'inflation du même mois. C'est une mesure simple, pas le rendement d'une OAT indexée.</div>
+</div>
+
+<div class="block" id="t-dette">
+<h3>Coût indicatif d'une dette projet à taux variable, en %</h3>
+<p class="lead" id="detteLead"></p>
+<div class="fig sm"><svg id="detteSvg" role="img" aria-label="Coût indicatif de la dette projet"></svg></div>
+<div class="legend" id="detteLeg"></div>
+<div class="src">Euribor 3 mois plus une marge de 1,3 à 2,2 points, la fourchette habituelle des financements de projets renouvelables. Ordre de grandeur, pas une cotation : la marge réelle dépend du projet, du contrat de vente et de la banque.</div>
+</div>
+
+<div class="block" id="t-credit">
+<h3>Coût du nouveau crédit aux entreprises en France, en %</h3>
+<p class="lead" id="creditLead"></p>
+<div class="fig sm"><svg id="creditSvg" role="img" aria-label="Coût du crédit aux entreprises"></svg></div>
+<div class="legend" id="creditLeg"></div>
+<div class="src">Source : BCE, indicateur composite du coût d'emprunt des sociétés non financières en France (nouveaux crédits, toutes durées).</div>
+</div>
+
+<div class="block" id="t-table">
 <h3>Taux du jour</h3>
-<table><thead><tr><th>Taux</th><th class="n">Niveau</th><th class="n">Date</th></tr></thead><tbody id="rateTab"></tbody></table>
+<div class="scroll"><table><thead><tr><th>Taux</th><th class="n">Niveau</th><th class="n">Date</th><th class="n">Il y a 1 an</th></tr></thead><tbody id="rateTab"></tbody></table></div>
 <p class="note">Un prêt projet coûte à peu près le swap ou l'Euribor plus une marge de 1,3 à 2,2 points selon le risque. Une OAT plus chère relève aussi le rendement que les investisseurs exigent sur leurs fonds propres.</p>
-</div>
 </div>
 </div>
 </section>
