@@ -10,7 +10,7 @@ jobs:
           echo "fichier $F"
           curl -s -A "$UA" -o j.tgz "https://echanges.dila.gouv.fr/OPENDATA/JORF/$F"; ls -la j.tgz
           tar tzf j.tgz | head -20; echo "nb fichiers $(tar tzf j.tgz | wc -l)"
-          X=$(tar tzf j.tgz | grep 'JORFTEXT.*\.xml' | head -1); echo "== $X"; tar xzf j.tgz "$X" -O | head -c 3000; echo
-          echo "== CRE"
-          curl -s -A "$UA" -w "\ncode %{http_code}\n" "https://www.cre.fr/documents/deliberations.html?tx_solr%5Bsort%5D=documentDatePublished+desc" > cre.html; tail -1 cre.html
-          grep -n -m1 -A40 '<h3' cre.html | head -c 4000
+          tar xzf j.tgz
+          for c in $(find . -name 'JORFCONT*.xml' | head -40); do if grep -q "2026-11-28" $c; then echo "== $c"; head -c 2500 $c; echo; break; fi; done
+          V=$(find . -path '*texte/version*' -name 'JORFTEXT*.xml' | head -1); echo "== $V"; head -c 2500 $V; echo
+          grep -l -i "énergie\|électricité" $(find . -path '*texte/version*' -name '*.xml') | head -3
