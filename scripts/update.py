@@ -47,7 +47,7 @@ def get(url, tries=4):
     raise RuntimeError(url)
 
 
-def get_bytes(url, headers=None, tries=4):
+def get_bytes(url, headers=None, tries=3):
     for i in range(tries):
         try:
             req = urllib.request.Request(url, headers=headers or UA)

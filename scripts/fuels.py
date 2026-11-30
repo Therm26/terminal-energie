@@ -34,13 +34,24 @@ DAYS_KEPT = 400
 
 
 def yahoo(get_bytes, symbol):
-    j = json.loads(get_bytes(YAHOO.format(symbol), BROWSER).decode("utf-8"))
-    r = j["chart"]["result"][0]
-    out = {}
-    for t, c in zip(r["timestamp"], r["indicators"]["quote"][0]["close"]):
-        if c is not None:
-            out[datetime.fromtimestamp(t, PARIS).date().isoformat()] = round(c, 3)
-    return out
+    """Cours de clôture quotidiens sur 2 ans. Yahoo limite certains serveurs : on essaie plusieurs adresses."""
+    urls = [f"https://query2.finance.yahoo.com/v8/finance/chart/{symbol}?range=2y&interval=1d",
+            f"https://query1.finance.yahoo.com/v8/finance/chart/{symbol}?range=2y&interval=1d",
+            f"https://query2.finance.yahoo.com/v7/finance/spark?symbols={symbol}&range=2y&interval=1d"]
+    last_err = None
+    for u in urls:
+        try:
+            j = json.loads(get_bytes(u, BROWSER, tries=1).decode("utf-8"))
+            r = j["chart"]["result"][0] if "chart" in j else j["spark"]["result"][0]["response"][0]
+            out = {}
+            for t, c in zip(r["timestamp"], r["indicators"]["quote"][0]["close"]):
+                if c is not None:
+                    out[datetime.fromtimestamp(t, PARIS).date().isoformat()] = round(c, 3)
+            return out
+        except Exception as e:  # noqa: BLE001
+            last_err = e
+            time.sleep(3)
+    raise RuntimeError(f"Yahoo {symbol} : {last_err}")
 
 
 def xlsx_rows(data):
@@ -63,17 +74,31 @@ def xlsx_rows(data):
 
 
 def eua_from_xlsx(data):
-    """{date: prix moyen des enchères du jour}, en €/tCO2."""
+    """{date: prix moyen des enchères du jour}, en €/tCO2. Les colonnes sont repérées par leur titre."""
+    rows = xlsx_rows(data)
+    col = {}
+    for r in rows[:15]:
+        names = {str(v).strip().lower(): k for k, v in r.items()}
+        if "date" in names and any(n.startswith("auction price") for n in names):
+            col["date"] = names["date"]
+            col["price"] = next(k for n, k in names.items() if n.startswith("auction price"))
+            col["status"] = names.get("status")
+            break
+    if not col:
+        raise RuntimeError("colonnes EEX introuvables")
     by_day = defaultdict(list)
-    for r in xlsx_rows(data):
+    for r in rows:
         try:
-            serial, price = float(r.get("A", "")), float(r.get("F", ""))
+            serial, price = float(r.get(col["date"], "")), float(r.get(col["price"], ""))
         except ValueError:
             continue
-        if "success" not in str(r.get("E", "")).lower() or not 5 < price < 500:
+        if col["status"] and "success" not in str(r.get(col["status"], "")).lower():
+            continue
+        if not 5 < price < 500 or not 40000 < serial < 60000:
             continue
         d = (date(1899, 12, 30) + timedelta(days=int(serial))).isoformat()
         by_day[d].append(price)
+    print(f"  EEX : {len(by_day)} jours d'enchères lus")
     return {d: round(sum(v) / len(v), 2) for d, v in by_day.items()}
 
 
