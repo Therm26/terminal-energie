@@ -21,6 +21,7 @@ from zoneinfo import ZoneInfo
 
 import elec
 import rates as rates2
+import fuels
 
 PARIS = ZoneInfo("Europe/Paris")
 ROOT = Path(__file__).resolve().parent.parent
@@ -38,6 +39,18 @@ def get(url, tries=4):
         except Exception as e:  # noqa: BLE001
             print(f"  essai {i + 1} échoué : {url[:90]} ({e})")
             # Energy-Charts limite le nombre d'appels : on attend plus longtemps sur un 429
+            time.sleep(20 * (i + 1) if "429" in str(e) else 4)
+    raise RuntimeError(url)
+
+
+def get_bytes(url, headers=None, tries=4):
+    for i in range(tries):
+        try:
+            req = urllib.request.Request(url, headers=headers or UA)
+            with urllib.request.urlopen(req, timeout=90) as r:
+                return r.read()
+        except Exception as e:  # noqa: BLE001
+            print(f"  essai {i + 1} échoué : {url[:90]} ({e})")
             time.sleep(20 * (i + 1) if "429" in str(e) else 4)
     raise RuntimeError(url)
 
@@ -189,6 +202,11 @@ def main():
             except Exception as e:  # noqa: BLE001
                 print(f"fin.{key} : échec, valeur précédente gardée ({e!r})")
         data["fin"] = new
+    try:
+        data["fuels"] = fuels.build(get_bytes, PRICE_RAW, data.get("fuels"))
+        print("fuels : ok")
+    except Exception as e:  # noqa: BLE001
+        print(f"fuels : échec, valeur précédente gardée ({e!r})")
     if not ok:
         raise SystemExit("Aucune source n'a répondu")
     data["updated"] = datetime.now(PARIS).isoformat(timespec="minutes")
