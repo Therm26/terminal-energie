@@ -30,6 +30,10 @@ PRICE_RAW = {}
 UA = {"User-Agent": "terminal-energie (github.com/Therm26/terminal-energie)"}
 
 
+import socket
+socket.setdefaulttimeout(60)
+
+
 def get(url, tries=4):
     for i in range(tries):
         try:
@@ -37,7 +41,7 @@ def get(url, tries=4):
             with urllib.request.urlopen(req, timeout=90) as r:
                 return r.read().decode("utf-8")
         except Exception as e:  # noqa: BLE001
-            print(f"  essai {i + 1} échoué : {url[:90]} ({e})")
+            print(f"  essai {i + 1} échoué : {url[:90]} ({e})", flush=True)
             # Energy-Charts limite le nombre d'appels : on attend plus longtemps sur un 429
             time.sleep(20 * (i + 1) if "429" in str(e) else 4)
     raise RuntimeError(url)
@@ -50,7 +54,7 @@ def get_bytes(url, headers=None, tries=4):
             with urllib.request.urlopen(req, timeout=90) as r:
                 return r.read()
         except Exception as e:  # noqa: BLE001
-            print(f"  essai {i + 1} échoué : {url[:90]} ({e})")
+            print(f"  essai {i + 1} échoué : {url[:90]} ({e})", flush=True)
             time.sleep(20 * (i + 1) if "429" in str(e) else 4)
     raise RuntimeError(url)
 
@@ -165,6 +169,7 @@ def rates():
 def main():
     data = json.loads(OUT.read_text("utf-8")) if OUT.exists() else {}
     ok = []
+    print("début", datetime.now(PARIS).isoformat(timespec="seconds"))
     for key, fn in (("mix", mix), ("spot", spot), ("rates", rates)):
         try:
             data[key] = fn()

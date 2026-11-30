@@ -30,7 +30,8 @@ jobs:
         with:
           python-version: "3.12"
       - name: Récupérer les données
-        run: python scripts/update.py
+        run: python -u scripts/update.py
+        timeout-minutes: 20
       - name: Enregistrer les données
         run: |
           git config user.name "terminal-energie-bot"
