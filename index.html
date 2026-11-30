@@ -18,7 +18,7 @@
 <div class="wrap navin">
 <a class="brand" href="#top">Terminal Énergie</a>
 <div class="links scroll">
-<a href="#electricite">Électricité</a><a href="#taux">Taux</a><a href="#gaz">Gaz et CO2</a><a href="#croiser">Croiser</a><a href="#reglementation">Textes et agenda</a><a href="#calculateur">Calculateur</a><a href="#methode">Sources</a>
+<a href="#electricite">Électricité</a><a href="#taux">Taux</a><a href="#gaz">Gaz et CO2</a><a href="#croiser">Croiser</a><a href="#reglementation">Textes et AO</a><a href="#calculateur">Calculateur</a><a href="#methode">Sources</a>
 </div>
 </div>
 </nav>
@@ -267,14 +267,43 @@
 
 <section class="band sec" id="reglementation" data-k="reg">
 <div class="wrap">
-<h2>Textes et appels d'offres</h2>
-<p class="lead">Chaque texte avec, en une phrase, ce qu'il change. Filtre par filière ou cherche un mot.</p>
-<div class="filters"><div class="chips" id="chips"></div><input id="q" type="search" placeholder="Chercher : AO10, PPE3, éolien…" aria-label="Chercher un texte"></div>
+<h2>Textes, Journal officiel et appels d'offres</h2>
+<p class="lead">Ce qui change les règles et les revenus des projets : les textes à retenir, la veille automatique du Journal officiel, les résultats des appels d'offres CRE et l'agenda.</p>
+<div class="subnav scroll" aria-label="Rubriques textes">
+<a href="#r-retenir">À retenir</a><a href="#r-jo">Journal officiel</a><a href="#r-ao">Appels d'offres</a><a href="#r-agenda">Agenda</a>
+</div>
+
+<div id="r-retenir">
+<h3>À retenir, avec ce que chaque texte change</h3>
+<div class="filters"><div class="chips" id="chips"></div><input id="q" type="search" placeholder="Chercher : AO10, PPE3, éolien…" aria-label="Chercher un texte à retenir"></div>
 <table class="stack"><thead><tr><th>Date</th><th>Texte ou AO</th><th>Ce que ça change</th><th>Source</th></tr></thead><tbody id="regTab"></tbody></table>
 <p class="empty" id="regEmpty" hidden>Aucun texte ne correspond.</p>
-<div class="headrow block"><h3>Agenda des prochaines publications</h3><button id="icsAll" class="ghost small">Tout ajouter à mon calendrier</button></div>
+</div>
+
+<div class="block" id="r-jo">
+<h3>Journal officiel : les textes énergie publiés</h3>
+<p class="lead" id="joLead"></p>
+<div class="filters"><div class="chips" id="joChips"></div><input id="joQ" type="search" placeholder="Chercher dans les titres : tarif, raccordement, hydrogène…" aria-label="Chercher au Journal officiel"></div>
+<table class="stack"><thead><tr><th>Publié le</th><th>Texte</th><th>Thèmes</th></tr></thead><tbody id="joTab"></tbody></table>
+<p class="empty" id="joEmpty" hidden>Aucun texte ne correspond.</p>
+<div class="tablebar"><button class="ghost small" id="joMore">Afficher plus</button><span class="src">Source : open data de la DILA (Journal officiel), lu deux fois par jour. Les textes sont retenus d'après leur titre et leurs mots-clés ; les actes individuels (nominations, délégations de signature) sont écartés.</span></div>
+</div>
+
+<div class="block" id="r-ao">
+<h3>Appels d'offres PPE2 : prix moyen des lauréats par période, en €/MWh</h3>
+<p class="lead" id="aoLead"></p>
+<div class="fig"><svg id="aoSvg" role="img" aria-label="Prix moyen des lauréats des appels d'offres"></svg></div>
+<div class="legend" id="aoLeg"></div>
+<div class="filters"><label class="inline" for="aoSel">Appel d'offres</label><select id="aoSel" style="max-width:320px"></select></div>
+<div class="scroll"><table class="mtab"><thead><tr><th>Appel d'offres</th><th class="n">Période</th><th class="n">Dépôt</th><th class="n">Volume appelé</th><th class="n">Retenu</th><th class="n">Lauréats</th><th class="n">Prix moyen</th><th>Source</th></tr></thead><tbody id="aoTab"></tbody></table></div>
+<div class="src">Prix moyen pondéré des lauréats retenus par la CRE, en euros courants, pour un complément de rémunération sur 20 ans. Volumes en MW ou MWc. Case vide : chiffre non publié dans la source retenue.</div>
+</div>
+
+<div class="block" id="r-agenda">
+<div class="headrow"><h3>Agenda des prochaines publications</h3><button id="icsAll" class="ghost small">Tout ajouter à mon calendrier</button></div>
 <table class="stack"><thead><tr><th>Date</th><th>Événement</th><th>Pourquoi le suivre</th><th class="cal">Calendrier</th></tr></thead><tbody id="agTab"></tbody></table>
 <div class="src" id="regMaj"></div>
+</div>
 </div>
 </section>
 
@@ -288,7 +317,7 @@
 <button data-v="pv" aria-pressed="true">Solaire au sol</button><button data-v="wd" aria-pressed="false">Éolien terrestre</button>
 </div>
 <div class="inputs" id="inputs"></div>
-<p class="note">Tarifs par défaut : prix moyens des lauréats CRE (PV sol 74,13 €/MWh, éolien 77,08 €/MWh). Taux de base : dernier Euribor 3 mois. CAPEX, OPEX et productible sont des ordres de grandeur à remplacer par ceux de ton projet. <button id="resetCalc" class="link">Revenir aux valeurs par défaut</button></p>
+<p class="note">Tarifs par défaut : prix moyens des derniers lauréats (PV sol 9e période, 61,33 €/MWh ; éolien terrestre 11e période, 77,08 €/MWh). Taux de base : dernier Euribor 3 mois. CAPEX, OPEX et productible sont des ordres de grandeur à remplacer par ceux de ton projet. <button id="resetCalc" class="link">Revenir aux valeurs par défaut</button></p>
 </div>
 <div class="result" aria-live="polite">
 <div class="rl">TRI actionnaire, avant impôt</div>

@@ -471,6 +471,51 @@ function drawFuel() {
   drawLines($('spreadSvg'), mo.months, [{data: mo.cds, color: '#8a5a44'}, {data: mo.css_peak, color: '#f27406'}, {data: mo.css, color: '#e8221f', w: 2.5}], {unitL: ' €', zero: true, noLast: true});
 }
 
+// ---------- Journal officiel et appels d'offres ----------
+let joTag = 'Tous', joShow = 25;
+function renderJO() {
+  const v = D.veille; $('r-jo').hidden = !v || !v.textes || !v.textes.length; if ($('r-jo').hidden) return;
+  const T = v.textes, counts = {};
+  T.forEach(t => t.tags.forEach(g => counts[g] = (counts[g] || 0) + 1));
+  const tags = ['Tous', ...Object.keys(counts).sort((a, b) => counts[b] - counts[a])];
+  $('joChips').innerHTML = tags.map(t => `<button data-t="${esc(t)}" aria-pressed="${t === joTag}">${esc(t)}${t === 'Tous' ? '' : ' · ' + counts[t]}</button>`).join('');
+  const q = $('joQ').value.trim().toLowerCase();
+  const rows = T.filter(t => (joTag === 'Tous' || t.tags.includes(joTag)) && (!q || (t.titre + ' ' + t.ministere + ' ' + t.nor).toLowerCase().includes(q)));
+  $('joTab').innerHTML = rows.slice(0, joShow).map(t => `<tr><td class="nowrap">${frDate(t.date)}</td><td><a href="${esc(t.url)}" target="_blank" rel="noopener">${esc(t.titre)}</a><br><span class="src">${esc(t.nature)}${t.ministere ? ' · ' + esc(t.ministere) : ''}</span></td><td>${t.tags.map(x => `<span class="tag">${esc(x)}</span>`).join('')}</td></tr>`).join('');
+  $('joEmpty').hidden = rows.length > 0; $('joMore').hidden = rows.length <= joShow;
+  const d0 = T[T.length - 1].date, d1 = T[0].date, w = T.filter(t => t.date >= new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10)).length;
+  $('joLead').textContent = `${T.length} textes liés à l'énergie publiés au Journal officiel entre le ${frDate(d0)} et le ${frDate(d1)}, dont ${w} ces 7 derniers jours. Chaque titre renvoie au texte sur Légifrance.`;
+}
+const AOC = {'Éolien terrestre': '#2f9c86', 'PV sol': '#f27406', 'PV bâtiment': '#e4a800', 'Neutre (PV)': '#e8221f', 'Neutre (éolien)': '#7d8a92', 'Petit PV bâtiment (100-500 kWc)': '#7a1fa2'};
+const ymIdx = ym => (+ym.slice(0, 4)) * 12 + (+(ym.slice(5, 7) || 6)) - 1;
+let aoSel = 'Tous';
+function renderAO() {
+  const A = (R.appels_offres || []); $('r-ao').hidden = !A.length; if (!A.length) return;
+  const fams = [...new Set(A.map(r => r.ao))];
+  if (!$('aoSel').options.length) $('aoSel').innerHTML = ['Tous', ...fams].map(f => `<option>${esc(f)}</option>`).join('');
+  const rows = A.filter(r => aoSel === 'Tous' || r.ao === aoSel).sort((a, b) => ymIdx(b.depot) - ymIdx(a.depot) || a.ao.localeCompare(b.ao));
+  const num = (v, d = 0) => v == null ? '' : fmt(v, d);
+  const mlab = ym => ym.length === 4 ? ym : MOIS[+ym.slice(5, 7) - 1] + ' ' + ym.slice(0, 4);
+  $('aoTab').innerHTML = rows.map(r => `<tr><td><i style="display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;background:${AOC[r.ao] || 'var(--mut)'}"></i>${esc(r.ao)}</td><td class="n">${r.periode}</td><td class="n">${esc(mlab(r.depot))}</td><td class="n">${num(r.appele)}</td><td class="n">${num(r.retenu_mw, 1)}</td><td class="n">${num(r.laureats)}</td><td class="n"><b>${f2(r.prix)}</b></td><td><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.source)}</a>${r.note ? '<br><span class="src">' + esc(r.note) + '</span>' : ''}</td></tr>`).join('');
+  const last = f => A.filter(r => r.ao === f).sort((a, b) => ymIdx(b.depot) - ymIdx(a.depot));
+  const e = last('Éolien terrestre'), pv = last('PV sol'), pb = last('PV bâtiment');
+  $('aoLead').textContent = `Les prix des lauréats ont fortement baissé sur les dernières périodes : ${f2(pv[0].prix)} €/MWh pour le PV au sol (${pv[0].periode}e période, contre ${f2(pv[1].prix)} € à la précédente), ${f2(pb[0].prix)} € pour le PV sur bâtiment et ${f2(e[0].prix)} € pour l'éolien terrestre. Plus de dossiers pour un volume fixe pousse les candidats à baisser leur prix. Pour un investisseur, c'est un tarif garanti plus bas, donc moins de marge pour absorber une hausse des taux ou du CAPEX.`;
+  $('aoLeg').innerHTML = fams.map(f => `<span><i style="background:${AOC[f] || 'var(--mut)'}"></i>${esc(f)}</span>`).join('');
+}
+function drawAO() {
+  const A = (R && R.appels_offres) || [], svg = $('aoSvg'), W = svg.clientWidth, H = svg.clientHeight; if (!A.length || !W) return;
+  const P = {l: 44, r: 12, t: 12, b: 26}, xs = A.map(r => ymIdx(r.depot)), x0 = Math.min(...xs) - 1, x1 = Math.max(...xs) + 1;
+  const pv = A.map(r => r.prix), st = nice((Math.max(...pv) - 50) / 4), lo = Math.floor(50 / st) * st, hi = Math.ceil(Math.max(...pv) / st) * st;
+  const X = v => P.l + (v - x0) / (x1 - x0) * (W - P.l - P.r), Y = v => H - P.b - (v - lo) / (hi - lo) * (H - P.t - P.b);
+  let g = axisY(W, H, P, lo, hi, st, v => v + ' €');
+  for (let y = Math.ceil((x0 + 1) / 12); y * 12 <= x1; y++) g += `<line x1="${X(y * 12)}" x2="${X(y * 12)}" y1="${P.t}" y2="${H - P.b}" stroke="var(--line)"/><text x="${X(y * 12 + 6)}" y="${H - 8}" text-anchor="middle" font-size="12" fill="var(--mut)">${y}</text>`;
+  [...new Set(A.map(r => r.ao))].forEach(f => {
+    const pts = A.filter(r => r.ao === f).sort((a, b) => ymIdx(a.depot) - ymIdx(b.depot)), c = AOC[f] || 'var(--mut)', on = aoSel === 'Tous' || aoSel === f;
+    g += `<g opacity="${on ? 1 : .18}"><polyline points="${pts.map(r => X(ymIdx(r.depot)) + ',' + Y(r.prix)).join(' ')}" fill="none" stroke="${c}" stroke-width="2.2"/>` + pts.map(r => `<circle cx="${X(ymIdx(r.depot))}" cy="${Y(r.prix)}" r="3.5" fill="${c}"><title>${esc(f)}, ${r.periode}e période : ${f2(r.prix)} €/MWh</title></circle>`).join('') + '</g>';
+  });
+  svg.innerHTML = g;
+}
+
 // ---------- Croiser ----------
 function crossSeries() {
   const m = D.rates.monthly, sp = Object.fromEntries(D.spot.monthly);
@@ -529,7 +574,7 @@ function downloadIcs(list, name) {
 }
 
 // ---------- Calculateur ----------
-const PRE = {pv: {mw: 20, capex: 850, yld: 1300, tarif: 74.13, opex: 20, deg: 0.4, merch: 60, gear: 70}, wd: {mw: 20, capex: 1500, yld: 2300, tarif: 77.08, opex: 45, deg: 0.2, merch: 60, gear: 70}};
+const PRE = {pv: {mw: 20, capex: 850, yld: 1300, tarif: 61.33, opex: 20, deg: 0.4, merch: 60, gear: 70}, wd: {mw: 20, capex: 1500, yld: 2300, tarif: 77.08, opex: 45, deg: 0.2, merch: 60, gear: 70}};
 const FIELDS = [['mw', 'Puissance (MW)', 1], ['capex', 'CAPEX (€/kW)', 10], ['yld', 'Productible (kWh/kW/an)', 10], ['tarif', 'Tarif CRE 20 ans (€/MWh)', 0.5], ['merch', 'Prix après contrat (€/MWh)', 1], ['opex', 'OPEX (€/kW/an)', 1], ['gear', 'Part de dette (%)', 1], ['base', 'Taux de base Euribor/swap (%)', 0.05], ['marge', 'Marge bancaire (%)', 0.05], ['tenor', 'Maturité de la dette (ans)', 1]];
 let tech = 'pv', V = {};
 const finDefaults = () => ({base: D ? +D.rates.monthly.e3m[D.rates.monthly.e3m.length - 1].toFixed(2) : 2.6, marge: 1.7, tenor: 18});
@@ -561,8 +606,8 @@ function setTech(t, reset) {
 }
 
 // ---------- Démarrage ----------
-const ro = new ResizeObserver(() => { drawMix(); drawSpot(); if (D) { drawFin(); drawFuel(); drawCross(); drawCap(); drawNeg(); drawProdM(); drawNb(); } });
-['mixSvg', 'spotSvg', 'co2Svg', 'brentSvg', 'coutSvg', 'mcSvg', 'spreadSvg', 'curveSvg', 'dailySvg', 'souvSvg', 'inflSvg', 'detteSvg', 'creditSvg', 'crossSvg', 'capSvg', 'negSvg', 'prodMSvg', 'nbSvg'].forEach(id => ro.observe($(id)));
+const ro = new ResizeObserver(() => { drawMix(); drawSpot(); if (D) { drawFin(); drawFuel(); drawAO(); drawCross(); drawCap(); drawNeg(); drawProdM(); drawNb(); } });
+['mixSvg', 'spotSvg', 'aoSvg', 'co2Svg', 'brentSvg', 'coutSvg', 'mcSvg', 'spreadSvg', 'curveSvg', 'dailySvg', 'souvSvg', 'inflSvg', 'detteSvg', 'creditSvg', 'crossSvg', 'capSvg', 'negSvg', 'prodMSvg', 'nbSvg'].forEach(id => ro.observe($(id)));
 function seg(id, set) { $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; document.querySelectorAll('#' + id + ' button').forEach(x => x.setAttribute('aria-pressed', x === b)); set(b.dataset.v); }); }
 seg('prodSeg', v => { prodView = v; drawMix(); });
 seg('capSeg', v => { capView = v; drawCap(); });
@@ -575,6 +620,10 @@ $('profile').addEventListener('change', e => { profile = e.target.value; store.s
 $('spotSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; spotView = b.dataset.v; document.querySelectorAll('#spotSeg button').forEach(x => x.setAttribute('aria-pressed', x === b)); drawSpot(); });
 $('chips').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; tag = b.dataset.t; renderReg(); });
 $('q').addEventListener('input', () => renderReg());
+$('joChips').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; joTag = b.dataset.t; joShow = 25; renderJO(); });
+$('joQ').addEventListener('input', () => { joShow = 25; renderJO(); });
+$('joMore').addEventListener('click', () => { joShow += 50; renderJO(); });
+$('aoSel').addEventListener('change', e => { aoSel = e.target.value; renderAO(); drawAO(); });
 $('agTab').addEventListener('click', e => { const b = e.target.closest('[data-ics]'); if (b) { const a = R.agenda[+b.dataset.ics]; downloadIcs([a], 'terminal-energie-' + a.date + '.ics'); } });
 $('icsAll').addEventListener('click', () => { const t = new Date().toISOString().slice(0, 10); downloadIcs(R.agenda.filter(a => a.date >= t), 'terminal-energie-agenda.ics'); });
 $('pdfBtn').addEventListener('click', () => { $('studyDate').textContent = new Date().toLocaleDateString('fr-FR'); $('studyProfile').textContent = PROFILES[profile].name; window.print(); });
@@ -594,7 +643,7 @@ Promise.all([
   $('serA').innerHTML = $('serB').innerHTML = Object.entries(S).map(([k, s]) => `<option value="${k}">${esc(s.name)}</option>`).join('');
   $('serA').value = 'spot'; $('serB').value = 'fr10';
   $('serA').addEventListener('change', drawCross); $('serB').addEventListener('change', drawCross);
-  renderKpis(); renderText(); renderReg(); renderElec();
+  renderKpis(); renderText(); renderReg(); renderElec(); renderJO(); renderAO(); drawAO();
   setTech(store.get('te-tech') === 'wd' ? 'wd' : 'pv', true);
   renderFin(); renderFuel(); drawMix(); drawSpot(); drawFin(); drawFuel(); drawCross(); drawCap(); drawNeg(); drawProdM(); drawNb();
 }).catch(e => { $('stamp').textContent = 'Les données n\'ont pas pu être chargées. Recharge la page dans un instant.'; console.error(e); });

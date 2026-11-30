@@ -1,19 +1,508 @@
 {
-  "maj": "2026-11-27",
-  "textes": [
-    {"date": "2026-07-23", "titre": "Cahier des charges AO PV zones non interconnectées, 5e période", "change": "Dépôt du 27/10 au 07/11/2026 pour 60,6 MWc (famille 1) et 88 MWc (famille 2) en Corse et outre-mer.", "tags": ["Solaire", "Appel d'offres"], "source": "CRE n° 2026-164", "url": "https://www.cre.fr/fileadmin/Documents/Deliberations/2026/260723_2026-164_CdC_AO_PV_ZNI_P5.pdf"},
-    {"date": "2026-07-18", "titre": "Décret SNBC3", "change": "Fixe la troisième stratégie nationale bas-carbone et ses budgets carbone, le cadre que suivent prêteurs et investisseurs.", "tags": ["Stratégie"], "source": "Vie-publique", "url": "https://www.vie-publique.fr/questions-reponses/272880-strategie-energetique-quoi-servent-la-ppe-et-la-snbc"},
-    {"date": "2026-06-24", "titre": "Résultats AO PPE2 éolien terrestre, 11e période", "change": "39 projets retenus pour 808 MW à 77,08 €/MWh en moyenne, sur 800 MW appelés : l'AO reste sursouscrit.", "tags": ["Éolien", "Appel d'offres"], "source": "CRE n° 2026-129", "url": "https://www.cre.fr/fileadmin/Documents/Deliberations/2026/260624_2026-129_Eolien_11eP_rapport.pdf"},
-    {"date": "2026-06-12", "titre": "Cahier des charges AO10 éolien en mer", "change": "Onze parcs, environ 10 GW à moitié posé et flottant, offres jusqu'au 12/10/2026 : le plus gros AO offshore lancé en France.", "tags": ["Éolien", "Appel d'offres"], "source": "Ministère", "url": "https://www.ecologie.gouv.fr/politiques-publiques/eolien-mer"},
-    {"date": "2026-05-12", "titre": "Avis de la CRE sur le cahier des charges AO10", "change": "La CRE alerte sur des coûts échoués de raccordement si un lauréat se désiste et demande de mieux intégrer le réseau dans le choix des sites.", "tags": ["Éolien", "Réseaux"], "source": "CRE n° 2026-95", "url": "https://www.cre.fr/fileadmin/Documents/Communiques_de_presse/2026/260520_CP_CRE_AO10.pdf"},
-    {"date": "2026-04-23", "titre": "Plan d'électrification des usages", "change": "Le gouvernement fixe comment faire monter la demande d'électricité, l'autre moitié de la PPE3.", "tags": ["Stratégie"], "source": "Hellio", "url": "https://www.hellio.com/actualites/communiques/programmation-pluriannuelle-de-lenergie-3"},
-    {"date": "2026-02-18", "titre": "Bilan CRE des appels d'offres PPE2", "change": "Prix moyen des lauréats en baisse : 96,48 €/MWh pour le PV sur bâtiment (-5 %), 74,13 €/MWh pour le PV au sol (-10 %).", "tags": ["Solaire", "Éolien", "Appel d'offres"], "source": "CRE", "url": "https://www.cre.fr/fileadmin/Documents/Communiques_de_presse/2026/260218_CP_Rapport_AO_PPE2.pdf"},
-    {"date": "2026-02-13", "titre": "Décret n° 2026-76, PPE3 2026-2035", "change": "Fixe les objectifs par filière jusqu'en 2035 ; renouvellement privilégié pour l'éolien terrestre, révision simplifiée possible en 2027.", "tags": ["Stratégie"], "source": "JO / AFP", "url": "https://www.connaissancedesenergies.org/afp/ppe-3-le-decret-sur-la-feuille-de-route-energetique-publie-au-jo-260213"}
-  ],
-  "agenda": [
-    {"date": "2026-12-17", "titre": "Décision de politique monétaire BCE", "pourquoi": "Fixe le taux de dépôt, base de l'Euribor et du coût de la dette projet.", "heure": "14:15", "url": "https://www.ecb.europa.eu/press/calendars/mgcgc/html/index.fr.html"},
-    {"date": "2026-12-31", "approx": "Fin 2026", "titre": "Rapport du gouvernement prévu par la PPE3", "pourquoi": "Bilan consommation et moyens décarbonés, qui peut ouvrir la révision simplifiée de 2027."},
-    {"date": "2027-01-31", "approx": "Début 2027", "titre": "Avis de la CRE sur les offres AO10", "pourquoi": "Premier signal sur les prix proposés pour l'éolien en mer."},
-    {"date": "2027-02-28", "approx": "Février 2027", "titre": "Désignation des lauréats AO10", "pourquoi": "Attribution d'environ 10 GW d'éolien en mer par la ministre."}
-  ]
+ "maj": "2026-11-30",
+ "textes": [
+  {
+   "date": "2026-07-23",
+   "titre": "Cahier des charges AO PV zones non interconnectées, 5e période",
+   "change": "Dépôt du 27/10 au 07/11/2026 pour 60,6 MWc (famille 1) et 88 MWc (famille 2) en Corse et outre-mer.",
+   "tags": [
+    "Solaire",
+    "Appel d'offres"
+   ],
+   "source": "CRE n° 2026-164",
+   "url": "https://www.cre.fr/fileadmin/Documents/Deliberations/2026/260723_2026-164_CdC_AO_PV_ZNI_P5.pdf"
+  },
+  {
+   "date": "2026-07-18",
+   "titre": "Décret SNBC3",
+   "change": "Fixe la troisième stratégie nationale bas-carbone et ses budgets carbone, le cadre que suivent prêteurs et investisseurs.",
+   "tags": [
+    "Stratégie"
+   ],
+   "source": "Vie-publique",
+   "url": "https://www.vie-publique.fr/questions-reponses/272880-strategie-energetique-quoi-servent-la-ppe-et-la-snbc"
+  },
+  {
+   "date": "2026-06-24",
+   "titre": "Résultats AO PPE2 éolien terrestre, 11e période",
+   "change": "39 projets retenus pour 808 MW à 77,08 €/MWh en moyenne, sur 800 MW appelés : l'AO reste sursouscrit.",
+   "tags": [
+    "Éolien",
+    "Appel d'offres"
+   ],
+   "source": "CRE n° 2026-129",
+   "url": "https://www.cre.fr/fileadmin/Documents/Deliberations/2026/260624_2026-129_Eolien_11eP_rapport.pdf"
+  },
+  {
+   "date": "2026-06-12",
+   "titre": "Cahier des charges AO10 éolien en mer",
+   "change": "Onze parcs, environ 10 GW à moitié posé et flottant, offres jusqu'au 12/10/2026 : le plus gros AO offshore lancé en France.",
+   "tags": [
+    "Éolien",
+    "Appel d'offres"
+   ],
+   "source": "Ministère",
+   "url": "https://www.ecologie.gouv.fr/politiques-publiques/eolien-mer"
+  },
+  {
+   "date": "2026-05-12",
+   "titre": "Avis de la CRE sur le cahier des charges AO10",
+   "change": "La CRE alerte sur des coûts échoués de raccordement si un lauréat se désiste et demande de mieux intégrer le réseau dans le choix des sites.",
+   "tags": [
+    "Éolien",
+    "Réseaux"
+   ],
+   "source": "CRE n° 2026-95",
+   "url": "https://www.cre.fr/fileadmin/Documents/Communiques_de_presse/2026/260520_CP_CRE_AO10.pdf"
+  },
+  {
+   "date": "2026-04-23",
+   "titre": "Plan d'électrification des usages",
+   "change": "Le gouvernement fixe comment faire monter la demande d'électricité, l'autre moitié de la PPE3.",
+   "tags": [
+    "Stratégie"
+   ],
+   "source": "Hellio",
+   "url": "https://www.hellio.com/actualites/communiques/programmation-pluriannuelle-de-lenergie-3"
+  },
+  {
+   "date": "2026-02-18",
+   "titre": "Bilan CRE des appels d'offres PPE2",
+   "change": "Derniers prix moyens des lauréats : 96,48 €/MWh pour le PV sur bâtiment (11e période), 74,13 €/MWh pour le PV au sol (AO Neutre, 4e période) et 86,62 €/MWh pour l'éolien terrestre (10e période).",
+   "tags": [
+    "Solaire",
+    "Éolien",
+    "Appel d'offres"
+   ],
+   "source": "CRE",
+   "url": "https://www.cre.fr/fileadmin/Documents/Communiques_de_presse/2026/260218_CP_Rapport_AO_PPE2.pdf"
+  },
+  {
+   "date": "2026-02-13",
+   "titre": "Décret n° 2026-76, PPE3 2026-2035",
+   "change": "Fixe les objectifs par filière jusqu'en 2035 ; renouvellement privilégié pour l'éolien terrestre, révision simplifiée possible en 2027.",
+   "tags": [
+    "Stratégie"
+   ],
+   "source": "JO / AFP",
+   "url": "https://www.connaissancedesenergies.org/afp/ppe-3-le-decret-sur-la-feuille-de-route-energetique-publie-au-jo-260213"
+  },
+  {
+   "date": "2026-10-06",
+   "titre": "Résultats AO PPE2 PV sol, 9e période",
+   "change": "125 lauréats pour 931 MWc à 61,33 €/MWh en moyenne, soit 23 % de moins qu'à la 8e période, sous l'effet d'une très forte sursouscription.",
+   "tags": [
+    "Solaire",
+    "Appel d'offres"
+   ],
+   "source": "DGEC",
+   "url": "https://www.les-energies-renouvelables.eu/article/actualites/energies/neuf-fois-trop-de-projets-solaires-au-sol-les-laureats-acceptent-des-prix-en-chute-de-23-pour-decrocher-letat-2266/"
+  },
+  {
+   "date": "2026-06-11",
+   "titre": "Résultats AO PPE2 PV bâtiment, 12e période",
+   "change": "326 lauréats pour 300,2 MWc à 82,98 €/MWh, 13,5 € de moins qu'à la 11e période, avec 5,2 fois plus de volume déposé qu'appelé.",
+   "tags": [
+    "Solaire",
+    "Appel d'offres"
+   ],
+   "source": "CRE n° 2026-120",
+   "url": "https://www.cre.fr/fileadmin/Documents/Deliberations/2026/260611_2026-120_AO_PV_Bat_12eP.pdf"
+  }
+ ],
+ "agenda": [
+  {
+   "date": "2026-12-17",
+   "titre": "Décision de politique monétaire BCE",
+   "pourquoi": "Fixe le taux de dépôt, base de l'Euribor et du coût de la dette projet.",
+   "heure": "14:15",
+   "url": "https://www.ecb.europa.eu/press/calendars/mgcgc/html/index.fr.html"
+  },
+  {
+   "date": "2026-12-31",
+   "approx": "Fin 2026",
+   "titre": "Rapport du gouvernement prévu par la PPE3",
+   "pourquoi": "Bilan consommation et moyens décarbonés, qui peut ouvrir la révision simplifiée de 2027."
+  },
+  {
+   "date": "2027-01-31",
+   "approx": "Début 2027",
+   "titre": "Avis de la CRE sur les offres AO10",
+   "pourquoi": "Premier signal sur les prix proposés pour l'éolien en mer."
+  },
+  {
+   "date": "2027-02-28",
+   "approx": "Février 2027",
+   "titre": "Désignation des lauréats AO10",
+   "pourquoi": "Attribution d'environ 10 GW d'éolien en mer par la ministre."
+  }
+ ],
+ "appels_offres": [
+  {
+   "ao": "Éolien terrestre",
+   "periode": 1,
+   "depot": "2021-11",
+   "prix": 64.52,
+   "appele": 700,
+   "source": "CRE, bilan des AO PPE2 (tableau 6)",
+   "url": "https://www.cre.fr/fileadmin/Documents/Rapports_et_etudes/2026/Rapport_Maj_BILAN_AO_2025.pdf"
+  },
+  {
+   "ao": "Éolien terrestre",
+   "periode": 2,
+   "depot": "2022-04",
+   "prix": 67.33,
+   "appele": 925,
+   "source": "CRE, bilan des AO PPE2 (tableau 6)",
+   "url": "https://www.cre.fr/fileadmin/Documents/Rapports_et_etudes/2026/Rapport_Maj_BILAN_AO_2025.pdf"
+  },
+  {
+   "ao": "Éolien terrestre",
+   "periode": 3,
+   "depot": "2022-12",
+   "prix": 76.41,
+   "appele": 925,
+   "source": "CRE, bilan des AO PPE2 (tableau 6)",
+   "url": "https://www.cre.fr/fileadmin/Documents/Rapports_et_etudes/2026/Rapport_Maj_BILAN_AO_2025.pdf"
+  },
+  {
+   "ao": "Éolien terrestre",
+   "periode": 4,
+   "depot": "2023-05",
+   "prix": 83.91,
+   "appele": 925,
+   "source": "CRE, bilan des AO PPE2 (tableau 6)",
+   "url": "https://www.cre.fr/fileadmin/Documents/Rapports_et_etudes/2026/Rapport_Maj_BILAN_AO_2025.pdf"
+  },
+  {
+   "ao": "Éolien terrestre",
+   "periode": 5,
+   "depot": "2023-08",
+   "prix": 86.94,
+   "appele": 925,
+   "source": "CRE, bilan des AO PPE2 (tableau 6)",
+   "url": "https://www.cre.fr/fileadmin/Documents/Rapports_et_etudes/2026/Rapport_Maj_BILAN_AO_2025.pdf"
+  },
+  {
+   "ao": "Éolien terrestre",
+   "periode": 6,
+   "depot": "2023-12",
+   "prix": 87.23,
+   "appele": 925,
+   "source": "CRE, bilan des AO PPE2 (tableau 6)",
+   "url": "https://www.cre.fr/fileadmin/Documents/Rapports_et_etudes/2026/Rapport_Maj_BILAN_AO_2025.pdf"
+  },
+  {
+   "ao": "Éolien terrestre",
+   "periode": 7,
+   "depot": "2024-05",
+   "prix": 87.63,
+   "appele": 925,
+   "source": "CRE, bilan des AO PPE2 (tableau 6)",
+   "url": "https://www.cre.fr/fileadmin/Documents/Rapports_et_etudes/2026/Rapport_Maj_BILAN_AO_2025.pdf"
+  },
+  {
+   "ao": "Éolien terrestre",
+   "periode": 8,
+   "depot": "2024-09",
+   "prix": 87.92,
+   "appele": 925,
+   "retenu_mw": 755.22,
+   "laureats": 48,
+   "source": "CRE, bilan des AO PPE2 (tableau 6)",
+   "url": "https://www.cre.fr/fileadmin/Documents/Rapports_et_etudes/2026/Rapport_Maj_BILAN_AO_2025.pdf"
+  },
+  {
+   "ao": "Éolien terrestre",
+   "periode": 9,
+   "depot": "2025-02",
+   "prix": 87.61,
+   "appele": 925,
+   "source": "CRE, bilan des AO PPE2 (tableau 6)",
+   "url": "https://www.cre.fr/fileadmin/Documents/Rapports_et_etudes/2026/Rapport_Maj_BILAN_AO_2025.pdf"
+  },
+  {
+   "ao": "Éolien terrestre",
+   "periode": 10,
+   "depot": "2025-07",
+   "prix": 86.62,
+   "appele": 925,
+   "source": "CRE, communiqué du 18 février 2026",
+   "url": "https://www.cre.fr/fileadmin/Documents/Communiques_de_presse/2026/260218_CP_Rapport_AO_PPE2.pdf"
+  },
+  {
+   "ao": "Éolien terrestre",
+   "periode": 11,
+   "depot": "2026-05",
+   "prix": 77.08,
+   "appele": 800,
+   "retenu_mw": 808.02,
+   "source": "CRE, délibération n° 2026-129",
+   "url": "https://www.cre.fr/fileadmin/Documents/Deliberations/2026/260624_2026-129_Eolien_11eP.pdf",
+   "note": "Après recours, le ministère retient 41 projets pour 843 MW à 77,28 €/MWh."
+  },
+  {
+   "ao": "PV sol",
+   "periode": 1,
+   "depot": "2021-12",
+   "prix": 58.84,
+   "source": "CRE, bilan des AO PPE2 (tableau 6)",
+   "url": "https://www.cre.fr/fileadmin/Documents/Rapports_et_etudes/2026/Rapport_Maj_BILAN_AO_2025.pdf"
+  },
+  {
+   "ao": "PV sol",
+   "periode": 2,
+   "depot": "2022-05",
+   "prix": 68.51,
+   "source": "CRE, bilan des AO PPE2 (tableau 6)",
+   "url": "https://www.cre.fr/fileadmin/Documents/Rapports_et_etudes/2026/Rapport_Maj_BILAN_AO_2025.pdf"
+  },
+  {
+   "ao": "PV sol",
+   "periode": 3,
+   "depot": "2022-12",
+   "prix": 82.23,
+   "source": "CRE, bilan des AO PPE2 (tableau 6)",
+   "url": "https://www.cre.fr/fileadmin/Documents/Rapports_et_etudes/2026/Rapport_Maj_BILAN_AO_2025.pdf"
+  },
+  {
+   "ao": "PV sol",
+   "periode": 4,
+   "depot": "2023-07",
+   "prix": 82.42,
+   "source": "CRE, bilan des AO PPE2 (tableau 6)",
+   "url": "https://www.cre.fr/fileadmin/Documents/Rapports_et_etudes/2026/Rapport_Maj_BILAN_AO_2025.pdf"
+  },
+  {
+   "ao": "PV sol",
+   "periode": 5,
+   "depot": "2023-12",
+   "prix": 81.9,
+   "source": "CRE, bilan des AO PPE2 (tableau 6)",
+   "url": "https://www.cre.fr/fileadmin/Documents/Rapports_et_etudes/2026/Rapport_Maj_BILAN_AO_2025.pdf"
+  },
+  {
+   "ao": "PV sol",
+   "periode": 6,
+   "depot": "2024-08",
+   "prix": 79.28,
+   "source": "CRE, bilan des AO PPE2 (tableau 6)",
+   "url": "https://www.cre.fr/fileadmin/Documents/Rapports_et_etudes/2026/Rapport_Maj_BILAN_AO_2025.pdf"
+  },
+  {
+   "ao": "PV sol",
+   "periode": 7,
+   "depot": "2024-12",
+   "prix": 79.09,
+   "source": "CRE, bilan des AO PPE2 (tableau 6)",
+   "url": "https://www.cre.fr/fileadmin/Documents/Rapports_et_etudes/2026/Rapport_Maj_BILAN_AO_2025.pdf"
+  },
+  {
+   "ao": "PV sol",
+   "periode": 8,
+   "depot": "2025-06",
+   "prix": 79.48,
+   "source": "CRE, bilan des AO PPE2 (tableau 6)",
+   "url": "https://www.cre.fr/fileadmin/Documents/Rapports_et_etudes/2026/Rapport_Maj_BILAN_AO_2025.pdf"
+  },
+  {
+   "ao": "PV sol",
+   "periode": 9,
+   "depot": "2026-07",
+   "prix": 61.33,
+   "appele": 925,
+   "retenu_mw": 931,
+   "laureats": 125,
+   "source": "DGEC, résultats de la 9e période (octobre 2026)",
+   "url": "https://www.les-energies-renouvelables.eu/article/actualites/energies/neuf-fois-trop-de-projets-solaires-au-sol-les-laureats-acceptent-des-prix-en-chute-de-23-pour-decrocher-letat-2266/"
+  },
+  {
+   "ao": "PV bâtiment",
+   "periode": 1,
+   "depot": "2021-10",
+   "prix": 83.12,
+   "source": "CRE, bilan des AO PPE2 (tableau 6)",
+   "url": "https://www.cre.fr/fileadmin/Documents/Rapports_et_etudes/2026/Rapport_Maj_BILAN_AO_2025.pdf"
+  },
+  {
+   "ao": "PV bâtiment",
+   "periode": 2,
+   "depot": "2022-02",
+   "prix": 85.27,
+   "source": "CRE, bilan des AO PPE2 (tableau 6)",
+   "url": "https://www.cre.fr/fileadmin/Documents/Rapports_et_etudes/2026/Rapport_Maj_BILAN_AO_2025.pdf"
+  },
+  {
+   "ao": "PV bâtiment",
+   "periode": 3,
+   "depot": "2022-06",
+   "prix": 90.91,
+   "source": "CRE, bilan des AO PPE2 (tableau 6)",
+   "url": "https://www.cre.fr/fileadmin/Documents/Rapports_et_etudes/2026/Rapport_Maj_BILAN_AO_2025.pdf"
+  },
+  {
+   "ao": "PV bâtiment",
+   "periode": 4,
+   "depot": "2023-01",
+   "prix": 104.79,
+   "source": "CRE, bilan des AO PPE2 (tableau 6)",
+   "url": "https://www.cre.fr/fileadmin/Documents/Rapports_et_etudes/2026/Rapport_Maj_BILAN_AO_2025.pdf"
+  },
+  {
+   "ao": "PV bâtiment",
+   "periode": 5,
+   "depot": "2023-06",
+   "prix": 101.24,
+   "appele": 800,
+   "source": "CRE, bilan des AO PPE2 (tableau 6)",
+   "url": "https://www.cre.fr/fileadmin/Documents/Rapports_et_etudes/2026/Rapport_Maj_BILAN_AO_2025.pdf"
+  },
+  {
+   "ao": "PV bâtiment",
+   "periode": 6,
+   "depot": "2023-11",
+   "prix": 102.1,
+   "appele": 400,
+   "source": "CRE, bilan des AO PPE2 (tableau 6)",
+   "url": "https://www.cre.fr/fileadmin/Documents/Rapports_et_etudes/2026/Rapport_Maj_BILAN_AO_2025.pdf"
+  },
+  {
+   "ao": "PV bâtiment",
+   "periode": 7,
+   "depot": "2024-04",
+   "prix": 100.74,
+   "appele": 400,
+   "source": "CRE, bilan des AO PPE2 (tableau 6)",
+   "url": "https://www.cre.fr/fileadmin/Documents/Rapports_et_etudes/2026/Rapport_Maj_BILAN_AO_2025.pdf"
+  },
+  {
+   "ao": "PV bâtiment",
+   "periode": 8,
+   "depot": "2024-08",
+   "prix": 99.95,
+   "appele": 300,
+   "source": "CRE, bilan des AO PPE2 (tableau 6)",
+   "url": "https://www.cre.fr/fileadmin/Documents/Rapports_et_etudes/2026/Rapport_Maj_BILAN_AO_2025.pdf"
+  },
+  {
+   "ao": "PV bâtiment",
+   "periode": 9,
+   "depot": "2024-11",
+   "prix": 98.2,
+   "appele": 400,
+   "source": "CRE, bilan des AO PPE2 (tableau 6)",
+   "url": "https://www.cre.fr/fileadmin/Documents/Rapports_et_etudes/2026/Rapport_Maj_BILAN_AO_2025.pdf"
+  },
+  {
+   "ao": "PV bâtiment",
+   "periode": 10,
+   "depot": "2025-03",
+   "prix": 97.53,
+   "appele": 400,
+   "source": "CRE, bilan des AO PPE2 (tableau 6)",
+   "url": "https://www.cre.fr/fileadmin/Documents/Rapports_et_etudes/2026/Rapport_Maj_BILAN_AO_2025.pdf"
+  },
+  {
+   "ao": "PV bâtiment",
+   "periode": 11,
+   "depot": "2025-07",
+   "prix": 96.48,
+   "appele": 300,
+   "source": "CRE, communiqué du 18 février 2026",
+   "url": "https://www.cre.fr/fileadmin/Documents/Communiques_de_presse/2026/260218_CP_Rapport_AO_PPE2.pdf"
+  },
+  {
+   "ao": "PV bâtiment",
+   "periode": 12,
+   "depot": "2026-04",
+   "prix": 82.98,
+   "appele": 300,
+   "retenu_mw": 300.2,
+   "laureats": 326,
+   "source": "CRE, délibération n° 2026-120",
+   "url": "https://www.cre.fr/fileadmin/Documents/Deliberations/2026/260611_2026-120_AO_PV_Bat_12eP.pdf"
+  },
+  {
+   "ao": "Neutre (PV)",
+   "periode": 1,
+   "depot": "2022-07",
+   "prix": 73.5,
+   "appele": 500,
+   "source": "CRE, bilan des AO PPE2 (tableau 6)",
+   "url": "https://www.cre.fr/fileadmin/Documents/Rapports_et_etudes/2026/Rapport_Maj_BILAN_AO_2025.pdf"
+  },
+  {
+   "ao": "Neutre (éolien)",
+   "periode": 1,
+   "depot": "2022-07",
+   "prix": 78.8,
+   "appele": 500,
+   "source": "CRE, bilan des AO PPE2 (tableau 6)",
+   "url": "https://www.cre.fr/fileadmin/Documents/Rapports_et_etudes/2026/Rapport_Maj_BILAN_AO_2025.pdf"
+  },
+  {
+   "ao": "Neutre (PV)",
+   "periode": 2,
+   "depot": "2023-10",
+   "prix": 84.84,
+   "appele": 500,
+   "source": "CRE, bilan des AO PPE2 (tableau 6)",
+   "url": "https://www.cre.fr/fileadmin/Documents/Rapports_et_etudes/2026/Rapport_Maj_BILAN_AO_2025.pdf"
+  },
+  {
+   "ao": "Neutre (éolien)",
+   "periode": 2,
+   "depot": "2023-10",
+   "prix": 87.18,
+   "appele": 500,
+   "source": "CRE, bilan des AO PPE2 (tableau 6)",
+   "url": "https://www.cre.fr/fileadmin/Documents/Rapports_et_etudes/2026/Rapport_Maj_BILAN_AO_2025.pdf"
+  },
+  {
+   "ao": "Neutre (PV)",
+   "periode": 3,
+   "depot": "2024-10",
+   "prix": 80.31,
+   "appele": 500,
+   "source": "CRE, bilan des AO PPE2 (tableau 6)",
+   "url": "https://www.cre.fr/fileadmin/Documents/Rapports_et_etudes/2026/Rapport_Maj_BILAN_AO_2025.pdf"
+  },
+  {
+   "ao": "Neutre (éolien)",
+   "periode": 3,
+   "depot": "2024-10",
+   "prix": 84.16,
+   "appele": 500,
+   "source": "CRE, bilan des AO PPE2 (tableau 6)",
+   "url": "https://www.cre.fr/fileadmin/Documents/Rapports_et_etudes/2026/Rapport_Maj_BILAN_AO_2025.pdf"
+  },
+  {
+   "ao": "Neutre (PV)",
+   "periode": 4,
+   "depot": "2025-10",
+   "prix": 74.13,
+   "appele": 500,
+   "retenu_mw": 236.43,
+   "source": "CRE, délibération n° 2025-257",
+   "url": "https://www.cre.fr/fileadmin/Documents/Deliberations/2025/251118_2025-257_AO_PPE2_Neutre_4eP.pdf",
+   "note": "Tous les lauréats sont des centrales PV au sol."
+  },
+  {
+   "ao": "Petit PV bâtiment (100-500 kWc)",
+   "periode": 1,
+   "depot": "2025-10",
+   "prix": 88.73,
+   "source": "DGEC, résultats de la 2e période (octobre 2026)",
+   "url": "https://www.les-energies-renouvelables.eu/article/actualites/energies/neuf-fois-trop-de-projets-solaires-au-sol-les-laureats-acceptent-des-prix-en-chute-de-23-pour-decrocher-letat-2266/"
+  },
+  {
+   "ao": "Petit PV bâtiment (100-500 kWc)",
+   "periode": 2,
+   "depot": "2026",
+   "prix": 75.48,
+   "appele": 288,
+   "source": "DGEC, résultats de la 2e période (octobre 2026)",
+   "url": "https://www.les-energies-renouvelables.eu/article/actualites/energies/neuf-fois-trop-de-projets-solaires-au-sol-les-laureats-acceptent-des-prix-en-chute-de-23-pour-decrocher-letat-2266/"
+  }
+ ]
 }

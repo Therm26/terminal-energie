@@ -29,11 +29,13 @@ ENERGY = re.compile(
 EXCLUDE = re.compile(
     r"portant nomination|nomination |cessation de fonctions|admission à la retraite|tableau d'avancement|"
     r"attribution de la médaille|portant délégation de signature|délégation de signature|inscription au tableau|"
-    r"jury|concours|conférant l'honorariat|liste d'aptitude", re.I)
+    r"jury|concours|conférant l'honorariat|liste d'aptitude|liste des emplois|brevet de technicien|contingent d'emplois|"
+    r"militaires|habilitation d'agents|élèves|diplôme|certificat d'aptitude professionnelle", re.I)
 TAGS = [
     ("Éolien", r"éolien"),
     ("Solaire", r"photovolta|solaire"),
-    ("Gaz", r"\bgaz\b|gaz naturel|biométhane|biogaz|gazier"),
+    ("Gaz", r"\bgaz\b(?! à effet de serre)|gaz naturel|biométhane|biogaz|gazier"),
+    ("Carbone", r"effet de serre|quotas d'émission|échange de quotas|émissions de carbone|captage"),
     ("Hydrogène", r"hydrogène"),
     ("Nucléaire", r"nucléaire|radioacti|réacteur"),
     ("Hydraulique", r"hydroélectri|hydraulique|concession de force"),
@@ -85,6 +87,8 @@ def parse_archive(data, file_day):
 
 def update(get, get_bytes, old):
     old = old or {}
+    if old.get("v") != 2:  # règles de tri modifiées : on relit tout
+        old = {}
     files = list_files(get)
     last = old.get("last_file")
     if last:
@@ -106,4 +110,4 @@ def update(get, get_bytes, old):
         time.sleep(1)
     textes = sorted(known.values(), key=lambda t: (t["date"], t["id"]), reverse=True)[:KEEP]
     print(f"  JO : {len(textes)} textes énergie en mémoire")
-    return {"last_file": last, "textes": textes}
+    return {"v": 2, "last_file": last, "textes": textes}
