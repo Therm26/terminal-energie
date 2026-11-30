@@ -1,0 +1,18 @@
+name: Test de sources
+on: workflow_dispatch
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          UA="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
+          for u in \
+            "https://datenservice.tradinghub.eu/XmlInterface/getXML.ashx?ReportId=PricesEnergyImbalance&Start=20-11-2026&End=30-11-2026" \
+            "https://datenservice.tradinghub.eu/XmlInterface/getXML.ashx?ReportId=PriceOverview&Start=20-11-2026&End=30-11-2026" \
+            "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DCOILBRENTEU" \
+            "https://fred.stlouisfed.org/graph/fredgraph.csv?id=PNGASEUUSDM" \
+            "https://stooq.com/q/d/l/?s=ttf.f&i=d" \
+            "https://stooq.com/q/l/?s=ttf.f&f=sd2t2ohlcv&h&e=csv" \
+            "https://www.cmegroup.com/CmeWS/mvc/Quotes/Future/7979/G" \
+            "https://finance.yahoo.com/quote/TTF%3DF/" ; do
+            echo "=== $u"; curl -s -m 30 -A "$UA" "$u" | head -c 700; echo; done
