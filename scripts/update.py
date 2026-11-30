@@ -208,7 +208,7 @@ def main():
                 print(f"fin.{key} : échec, valeur précédente gardée ({e!r})")
         data["fin"] = new
     try:
-        data["fuels"] = fuels.build(get_bytes, PRICE_RAW, data.get("fuels"))
+        data["fuels"] = fuels.build(get_bytes, (data.get("elec") or {}).get("monthly"), data.get("fuels"))
         print("fuels : ok")
     except Exception as e:  # noqa: BLE001
         print(f"fuels : échec, valeur précédente gardée ({e!r})")

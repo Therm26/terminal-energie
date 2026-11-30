@@ -1,57 +1,57 @@
-"""Gaz, CO2, charbon et rentabilité des centrales thermiques.
+"""Gaz, CO2, pétrole et rentabilité des centrales thermiques.
 
-Sources :
-- Gaz TTF (contrat mensuel le plus proche, NYMEX), charbon API2 Rotterdam, Brent, EUR/USD :
-  Yahoo Finance, cours de clôture quotidiens
-- Quotas CO2 (EUA) : prix des enchères primaires EEX, publiés chaque jour d'enchère
+Sources publiques, accessibles sans clé :
+- Quotas CO2 (EUA) : prix des enchères primaires EEX, chaque jour d'enchère
   (fichier de l'année en cours + archive 2012-2025)
-- Prix spot France : déjà téléchargé par update.py (Energy-Charts)
+- Gaz naturel Europe (TTF, moyenne mensuelle, $/MMBtu) et charbon (Australie, $/t) :
+  FMI, via FRED (séries PNGASEUUSDM et PCOALAUUSDM)
+- Brent ($/baril, quotidien) : EIA, via FRED (DCOILBRENTEU)
+- EUR/USD : taux de référence BCE
 
-Hypothèses standard, affichées sur le site :
-- Centrale gaz à cycle combiné (CCGT) : rendement 50 %, 0,202 tCO2/MWh de gaz
-  -> 2 MWh de gaz et 0,404 t de CO2 par MWh d'électricité
+Le prix quotidien du TTF n'existe pas en source gratuite et automatisable :
+le site affiche la moyenne mensuelle du FMI, avec son décalage de publication.
+
+Hypothèses standard :
+- Centrale gaz à cycle combiné : rendement 50 %, 0,202 tCO2/MWh de gaz
+  -> 2 MWh de gaz et 0,404 tCO2 par MWh d'électricité
 - Centrale charbon : rendement 38 %, 0,341 tCO2/MWh de charbon, 6,978 MWh par tonne (6 000 kcal/kg)
 """
+import csv
 import io
-import json
 import re
 import time
+import urllib.parse
 import zipfile
-from collections import OrderedDict, defaultdict
+from collections import defaultdict
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 PARIS = ZoneInfo("Europe/Paris")
-YAHOO = "https://query1.finance.yahoo.com/v8/finance/chart/{}?range=2y&interval=1d"
-BROWSER = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"}
+FRED = "https://fred.stlouisfed.org/graph/fredgraph.csv?id={}"
+ECB = "https://data-api.ecb.europa.eu/service/data/"
 EEX_YEAR = "https://public.eex-group.com/eex/eua-auction-report/emission-spot-primary-market-auction-report-{}-data.xlsx"
 EEX_ARCHIVE = ("https://www.eex.com/fileadmin/EEX/Downloads/Markets/Environmentals/EUA_Emission_Spot_Primary_Market_Auction_Report/"
                "Archive_Reports/emission-spot-primary-market-auction-report-2012-2025-data.zip")
+UA = {"User-Agent": "terminal-energie (github.com/Therm26/terminal-energie)"}
 
 GAS_EFF, GAS_EF = 0.50, 0.202
 COAL_EFF, COAL_EF, COAL_MWH_T = 0.38, 0.341, 6.978
+MWH_PER_MMBTU = 0.293071
 DAYS_KEPT = 400
 
 
-def yahoo(get_bytes, symbol):
-    """Cours de clôture quotidiens sur 2 ans. Yahoo limite certains serveurs : on essaie plusieurs adresses."""
-    urls = [f"https://query2.finance.yahoo.com/v8/finance/chart/{symbol}?range=2y&interval=1d",
-            f"https://query1.finance.yahoo.com/v8/finance/chart/{symbol}?range=2y&interval=1d",
-            f"https://query2.finance.yahoo.com/v7/finance/spark?symbols={symbol}&range=2y&interval=1d"]
-    last_err = None
-    for u in urls:
-        try:
-            j = json.loads(get_bytes(u, BROWSER, tries=1).decode("utf-8"))
-            r = j["chart"]["result"][0] if "chart" in j else j["spark"]["result"][0]["response"][0]
-            out = {}
-            for t, c in zip(r["timestamp"], r["indicators"]["quote"][0]["close"]):
-                if c is not None:
-                    out[datetime.fromtimestamp(t, PARIS).date().isoformat()] = round(c, 3)
-            return out
-        except Exception as e:  # noqa: BLE001
-            last_err = e
-            time.sleep(3)
-    raise RuntimeError(f"Yahoo {symbol} : {last_err}")
+def fred(get_bytes, series, start):
+    txt = get_bytes(FRED.format(series), UA).decode("utf-8")
+    out = {}
+    for row in csv.reader(io.StringIO(txt)):
+        if len(row) == 2 and row[0][:4].isdigit() and row[0] >= start and row[1] not in ("", "."):
+            out[row[0]] = float(row[1])
+    return out
+
+
+def ecb_fx(get_bytes, freq, start):
+    url = ECB + f"EXR/{freq}.USD.EUR.SP00.A?" + urllib.parse.urlencode({"format": "csvdata", "startPeriod": start})
+    return {r["TIME_PERIOD"]: float(r["OBS_VALUE"]) for r in csv.DictReader(io.StringIO(get_bytes(url, UA).decode("utf-8"))) if r["OBS_VALUE"]}
 
 
 def xlsx_rows(data):
@@ -66,9 +66,8 @@ def xlsx_rows(data):
     for row in re.findall(r"<row[^>]*>(.*?)</row>", sheet, re.S):
         cells = {}
         for col, attrs, val in re.findall(r'<c r="([A-Z]+)\d+"([^>]*?)(?:/>|>(?:<f>[^<]*</f>)?<v>([^<]*)</v></c>)', row):
-            if val == "":
-                continue
-            cells[col] = strings[int(val)] if 't="s"' in attrs else val
+            if val != "":
+                cells[col] = strings[int(val)] if 't="s"' in attrs else val
         rows.append(cells)
     return rows
 
@@ -80,9 +79,8 @@ def eua_from_xlsx(data):
     for r in rows[:15]:
         names = {str(v).strip().lower(): k for k, v in r.items()}
         if "date" in names and any(n.startswith("auction price") for n in names):
-            col["date"] = names["date"]
-            col["price"] = next(k for n, k in names.items() if n.startswith("auction price"))
-            col["status"] = names.get("status")
+            col = {"date": names["date"], "status": names.get("status"),
+                   "price": next(k for n, k in names.items() if n.startswith("auction price"))}
             break
     if not col:
         raise RuntimeError("colonnes EEX introuvables")
@@ -94,91 +92,92 @@ def eua_from_xlsx(data):
             continue
         if col["status"] and "success" not in str(r.get(col["status"], "")).lower():
             continue
-        if not 5 < price < 500 or not 40000 < serial < 60000:
-            continue
-        d = (date(1899, 12, 30) + timedelta(days=int(serial))).isoformat()
-        by_day[d].append(price)
+        if 5 < price < 500 and 40000 < serial < 60000:
+            by_day[(date(1899, 12, 30) + timedelta(days=int(serial))).isoformat()].append(price)
     print(f"  EEX : {len(by_day)} jours d'enchères lus")
     return {d: round(sum(v) / len(v), 2) for d, v in by_day.items()}
 
 
-def eua(get_bytes, cache):
+def eua(get_bytes, cache, start):
     today = datetime.now(PARIS).date()
-    start = (today - timedelta(days=DAYS_KEPT + 10)).isoformat()
     prices = {d: v for d, v in (cache or {}).items() if d >= start}
-    # Archive figée : seulement si le cache ne couvre pas le début de la période
-    if not prices or min(prices) > (today - timedelta(days=DAYS_KEPT - 20)).isoformat():
-        z = zipfile.ZipFile(io.BytesIO(get_bytes(EEX_ARCHIVE, BROWSER)))
+    if not prices or min(prices) > (date.fromisoformat(start) + timedelta(days=20)).isoformat():
+        z = zipfile.ZipFile(io.BytesIO(get_bytes(EEX_ARCHIVE, UA)))
         for name in z.namelist():
             m = re.search(r"report-(\d{4})-data\.xlsx$", name)
-            if m and int(m.group(1)) >= today.year - 2:
+            if m and int(m.group(1)) >= int(start[:4]):
                 prices.update({d: v for d, v in eua_from_xlsx(z.read(name)).items() if d >= start})
         time.sleep(2)
     for y in sorted({today.year, (today - timedelta(days=10)).year}):
         try:
-            prices.update(eua_from_xlsx(get_bytes(EEX_YEAR.format(y), BROWSER)))
+            prices.update(eua_from_xlsx(get_bytes(EEX_YEAR.format(y), UA)))
         except Exception as e:  # noqa: BLE001
             print(f"  EEX {y} : {e}")
     return {d: prices[d] for d in sorted(prices) if d >= start}
 
 
-def power_days(price_raw):
-    """Prix base et pointe journaliers France, à partir des prix spot bruts."""
-    base, peak = defaultdict(list), defaultdict(list)
-    for s, p in zip(price_raw["unix_seconds"], price_raw["price"]):
-        if p is None:
-            continue
-        t = datetime.fromtimestamp(s, PARIS)
-        k = t.date().isoformat()
-        base[k].append(p)
-        if t.weekday() < 5 and 8 <= t.hour < 20:
-            peak[k].append(p)
-    avg = lambda a: round(sum(a) / len(a), 2)
-    return {k: avg(v) for k, v in base.items() if len(v) >= 20}, {k: avg(v) for k, v in peak.items() if len(v) >= 10}
-
-
-def build(get_bytes, price_raw, old):
+def build(get_bytes, elec_monthly, old):
     old = old or {}
-    raw = {}
-    for key, sym in (("ttf", "TTF=F"), ("api2", "MTF=F"), ("brent", "BZ=F"), ("eurusd", "EURUSD=X")):
-        try:
-            raw[key] = yahoo(get_bytes, sym)
-        except Exception as e:  # noqa: BLE001
-            print(f"  Yahoo {sym} : échec ({e!r})")
-            raw[key] = dict(zip(old.get("dates", []), old.get(key, [])))
-        time.sleep(1)
-    try:
-        raw["eua"] = eua(get_bytes, old.get("eua_cache"))
-    except Exception as e:  # noqa: BLE001
-        print(f"  EUA : échec ({e!r})")
-        raw["eua"] = old.get("eua_cache", {})
-    base, peak = power_days(price_raw) if price_raw else ({}, {})
+    today = datetime.now(PARIS).date()
+    months = [r["m"] for r in elec_monthly or []]
+    start_m = (months[0] if months else (today - timedelta(days=760)).isoformat()[:7]) + "-01"
+    start_d = min(start_m, (today - timedelta(days=DAYS_KEPT + 10)).isoformat())
 
-    today = datetime.now(PARIS).date().isoformat()
-    dates = sorted(d for d in set(raw["ttf"]) | set(raw["eua"]) if d <= today)[-DAYS_KEPT:]
-    if not dates:
-        raise RuntimeError("aucune date")
+    src = {}
+    jobs = {
+        "eua": lambda: eua(get_bytes, (old.get("daily") or {}).get("eua_cache"), start_d),
+        "brent": lambda: fred(get_bytes, "DCOILBRENTEU", start_d),
+        "fx_d": lambda: ecb_fx(get_bytes, "D", start_d),
+        "gas_m": lambda: fred(get_bytes, "PNGASEUUSDM", start_m),
+        "coal_m": lambda: fred(get_bytes, "PCOALAUUSDM", start_m),
+        "fx_m": lambda: ecb_fx(get_bytes, "M", start_m[:7]),
+    }
+    for k, fn in jobs.items():
+        try:
+            src[k] = fn()
+            print(f"  {k} : {len(src[k])} points")
+        except Exception as e:  # noqa: BLE001
+            print(f"  {k} : échec ({e!r})")
+            src[k] = {}
+        time.sleep(1)
+
+    # --- quotidien : CO2, Brent, change
+    keep_from = (today - timedelta(days=DAYS_KEPT)).isoformat()
+    dates = sorted(d for d in set(src["eua"]) | set(src["brent"]) if keep_from <= d <= today.isoformat())
+    daily = {"dates": dates, "eua_cache": src["eua"]}
     last = {}
-    series = {k: [] for k in ("ttf", "eua", "api2", "brent", "eurusd")}
-    for d in dates:  # report de la dernière valeur connue (week-ends, jours sans enchère)
-        for k in series:
-            if d in raw[k]:
-                last[k] = raw[k][d]
-            series[k].append(last.get(k))
-    out = {"dates": dates, **series, "eua_cache": raw["eua"],
-           "base": [base.get(d) for d in dates], "peak": [peak.get(d) for d in dates],
-           "fresh": {k: max(raw[k]) if raw[k] else None for k in ("ttf", "eua", "api2", "brent")}}
-    gas_mc, coal_mc, css, cds, css_peak = [], [], [], [], []
-    for i in range(len(dates)):
-        ttf, co2, api2, fx = out["ttf"][i], out["eua"][i], out["api2"][i], out["eurusd"][i]
-        g = round(ttf / GAS_EFF + co2 * GAS_EF / GAS_EFF, 2) if ttf is not None and co2 is not None else None
-        c = round(api2 / fx / COAL_MWH_T / COAL_EFF + co2 * COAL_EF / COAL_EFF, 2) if None not in (api2, fx, co2) else None
-        b, p = out["base"][i], out["peak"][i]
-        gas_mc.append(g)
-        coal_mc.append(c)
-        css.append(round(b - g, 2) if b is not None and g is not None else None)
-        css_peak.append(round(p - g, 2) if p is not None and g is not None else None)
-        cds.append(round(b - c, 2) if b is not None and c is not None else None)
-    out.update({"gas_mc": gas_mc, "coal_mc": coal_mc, "css": css, "css_peak": css_peak, "cds": cds,
-                "hyp": {"gas_eff": GAS_EFF, "gas_ef": GAS_EF, "coal_eff": COAL_EFF, "coal_ef": COAL_EF, "coal_mwh_t": COAL_MWH_T}})
-    return out
+    for k in ("eua", "brent", "fx_d"):
+        daily[k] = []
+        for d in dates:
+            if d in src[k]:
+                last[k] = src[k][d]
+            daily[k].append(last.get(k))
+    daily["brent_eur"] = [round(b / f, 2) if b and f else None for b, f in zip(daily["brent"], daily["fx_d"])]
+    daily["co2_gas"] = [round(e * GAS_EF / GAS_EFF, 2) if e else None for e in daily["eua"]]
+    daily["fresh"] = {"eua": max(src["eua"]) if src["eua"] else None, "brent": max(src["brent"]) if src["brent"] else None}
+    if not dates:
+        daily = old.get("daily") or daily
+
+    # --- mensuel : gaz, charbon, coûts marginaux, spreads
+    eua_m = defaultdict(list)
+    for d, v in src["eua"].items():
+        eua_m[d[:7]].append(v)
+    monthly = {k: [] for k in ("ttf", "coal", "eua", "gas_mc", "coal_mc", "base", "peak", "css", "css_peak", "cds")}
+    monthly["months"] = months
+    for r in elec_monthly or []:
+        m = r["m"]
+        fx, g, c = src["fx_m"].get(m), src["gas_m"].get(m + "-01"), src["coal_m"].get(m + "-01")
+        e = round(sum(eua_m[m]) / len(eua_m[m]), 2) if eua_m.get(m) else None
+        ttf = round(g / MWH_PER_MMBTU / fx, 2) if g and fx else None
+        coal = round(c / fx / COAL_MWH_T, 2) if c and fx else None
+        gmc = round(ttf / GAS_EFF + e * GAS_EF / GAS_EFF, 2) if ttf and e else None
+        cmc = round(coal / COAL_EFF + e * COAL_EF / COAL_EFF, 2) if coal and e else None
+        for k, v in (("ttf", ttf), ("coal", coal), ("eua", e), ("gas_mc", gmc), ("coal_mc", cmc), ("base", r.get("base")), ("peak", r.get("peak"))):
+            monthly[k].append(v)
+        monthly["css"].append(round(r["base"] - gmc, 2) if gmc and r.get("base") is not None else None)
+        monthly["css_peak"].append(round(r["peak"] - gmc, 2) if gmc and r.get("peak") is not None else None)
+        monthly["cds"].append(round(r["base"] - cmc, 2) if cmc and r.get("base") is not None else None)
+    if not any(monthly["ttf"]) and old.get("monthly"):
+        monthly = old["monthly"]
+    return {"daily": daily, "monthly": monthly,
+            "hyp": {"gas_eff": GAS_EFF, "gas_ef": GAS_EF, "coal_eff": COAL_EFF, "coal_ef": COAL_EF, "coal_mwh_t": COAL_MWH_T}}
