@@ -33,7 +33,7 @@ EXCLUDE = re.compile(
     r"militaires|habilitation d'agents|élèves|diplôme|certificat d'aptitude professionnelle", re.I)
 TAGS = [
     ("Éolien", r"éolien"),
-    ("Solaire", r"photovolta|solaire"),
+    ("Solaire", r"photovolta|solaire|du soleil"),
     ("Gaz", r"\bgaz\b(?! à effet de serre)|gaz naturel|biométhane|biogaz|gazier"),
     ("Carbone", r"effet de serre|quotas d'émission|échange de quotas|émissions de carbone|captage"),
     ("Hydrogène", r"hydrogène"),
@@ -87,7 +87,7 @@ def parse_archive(data, file_day):
 
 def update(get, get_bytes, old):
     old = old or {}
-    if old.get("v") != 2:  # règles de tri modifiées : on relit tout
+    if old.get("v") != 3:  # règles de tri modifiées : on relit tout
         old = {}
     files = list_files(get)
     last = old.get("last_file")
@@ -110,4 +110,4 @@ def update(get, get_bytes, old):
         time.sleep(1)
     textes = sorted(known.values(), key=lambda t: (t["date"], t["id"]), reverse=True)[:KEEP]
     print(f"  JO : {len(textes)} textes énergie en mémoire")
-    return {"v": 2, "last_file": last, "textes": textes}
+    return {"v": 3, "last_file": last, "textes": textes}
