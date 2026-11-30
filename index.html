@@ -309,28 +309,47 @@
 
 <section class="band sec" id="calculateur" data-k="calc">
 <div class="wrap">
-<h2>Calculateur : effet d'une hausse de taux sur un projet</h2>
-<p class="lead">Un parc solaire au sol ou éolien terrestre sous contrat CRE 20 ans, financé en dette amortissable. Change un paramètre, tout se recalcule.</p>
+<h2>Calculateur de projet : solaire ou éolien, contrat CRE, PPA ou marché</h2>
+<p class="lead">Un modèle annuel sur toute la durée de vie du parc : revenus, OPEX et IFER, impôt sur les sociétés avec amortissement et report des pertes, dette à annuités constantes ou sculptée sur un DSCR cible. Change un paramètre, tout se recalcule.</p>
 <div class="calc">
 <div>
-<div class="seg" role="group" aria-label="Technologie" id="techSeg">
-<button data-v="pv" aria-pressed="true">Solaire au sol</button><button data-v="wd" aria-pressed="false">Éolien terrestre</button>
-</div>
-<div class="inputs" id="inputs"></div>
-<p class="note">Tarifs par défaut : prix moyens des derniers lauréats (PV sol 9e période, 61,33 €/MWh ; éolien terrestre 11e période, 77,08 €/MWh). Taux de base : dernier Euribor 3 mois. CAPEX, OPEX et productible sont des ordres de grandeur à remplacer par ceux de ton projet. <button id="resetCalc" class="link">Revenir aux valeurs par défaut</button></p>
+<div class="seg" role="group" aria-label="Technologie" id="techSeg"><button data-v="pv" aria-pressed="true">Solaire au sol</button><button data-v="wd" aria-pressed="false">Éolien terrestre</button></div>
+<div class="seg" role="group" aria-label="Mode de vente" id="modeSeg"><button data-v="cr" aria-pressed="true">Complément CRE</button><button data-v="ppa" aria-pressed="false">PPA</button><button data-v="mkt" aria-pressed="false">Marché</button></div>
+<div id="inputs"></div>
+<p class="note" id="calcNote"></p>
+<div class="tablebar"><button class="ghost small" id="xlsBtn">Exporter en Excel</button><button class="ghost small" id="linkBtn">Copier le lien du scénario</button><button class="ghost small" id="resetCalc">Valeurs par défaut</button><span class="src" id="calcMsg" aria-live="polite"></span></div>
 </div>
 <div class="result" aria-live="polite">
-<div class="rl">TRI actionnaire, avant impôt</div>
+<div class="rl">TRI actionnaire après impôt</div>
 <div class="big num" id="rEq"></div>
 <div class="rgrid">
-<div><div class="l">TRI projet</div><div class="v num" id="rPj"></div></div>
+<div><div class="l">TRI projet après impôt</div><div class="v num" id="rPj"></div></div>
+<div><div class="l">VAN fonds propres</div><div class="v num" id="rNpv"></div></div>
+<div><div class="l">LCOE</div><div class="v num" id="rLcoe"></div></div>
+<div><div class="l">Dette</div><div class="v num" id="rDebt"></div></div>
 <div><div class="l">DSCR minimum</div><div class="v num" id="rDs"></div></div>
-<div><div class="l">Dette max à DSCR 1,30</div><div class="v num" id="rDm"></div></div>
+<div><div class="l">DSCR moyen</div><div class="v num" id="rDsAvg"></div></div>
 </div>
-<div class="scroll"><table><thead><tr><th>Choc de taux</th><th class="n">Taux dette</th><th class="n">TRI equity</th><th class="n">Dette max</th></tr></thead><tbody id="shockTab"></tbody></table></div>
-<p class="rnote">Modèle simplifié : 30 ans, contrat 20 ans puis prix de marché, OPEX indexés à 2 %, dette à annuités constantes, avant impôt.</p>
+<div class="scroll"><table><thead><tr><th>Choc de taux</th><th class="n">Taux dette</th><th class="n">Dette</th><th class="n">TRI equity</th></tr></thead><tbody id="shockTab"></tbody></table></div>
+<p class="rnote" id="rNote"></p>
 </div>
 </div>
+
+<div class="grid2 block">
+<div>
+<h3>Ce qui fait bouger le TRI actionnaire</h3>
+<div class="fig sm"><svg id="tornSvg" role="img" aria-label="Sensibilité du TRI actionnaire"></svg></div>
+<div class="src" id="tornSrc">Chaque barre montre le TRI actionnaire quand un seul paramètre varie, les autres restant fixes. Avec une dette sculptée, le montant de dette s'ajuste à chaque cas.</div>
+</div>
+<div>
+<h3>Flux disponibles pour la dette et service de la dette, en k€</h3>
+<div class="fig sm"><svg id="cfSvg" role="img" aria-label="CFADS et service de la dette par année"></svg></div>
+<div class="legend" id="cfLeg"></div>
+</div>
+</div>
+<details class="block"><summary>Voir les flux année par année</summary>
+<div class="scroll"><table class="mtab" id="cfTab"></table></div>
+</details>
 </div>
 </section>
 

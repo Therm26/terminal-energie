@@ -574,40 +574,164 @@ function downloadIcs(list, name) {
 }
 
 // ---------- Calculateur ----------
-const PRE = {pv: {mw: 20, capex: 850, yld: 1300, tarif: 61.33, opex: 20, deg: 0.4, merch: 60, gear: 70}, wd: {mw: 20, capex: 1500, yld: 2300, tarif: 77.08, opex: 45, deg: 0.2, merch: 60, gear: 70}};
-const FIELDS = [['mw', 'Puissance (MW)', 1], ['capex', 'CAPEX (€/kW)', 10], ['yld', 'Productible (kWh/kW/an)', 10], ['tarif', 'Tarif CRE 20 ans (€/MWh)', 0.5], ['merch', 'Prix après contrat (€/MWh)', 1], ['opex', 'OPEX (€/kW/an)', 1], ['gear', 'Part de dette (%)', 1], ['base', 'Taux de base Euribor/swap (%)', 0.05], ['marge', 'Marge bancaire (%)', 0.05], ['tenor', 'Maturité de la dette (ans)', 1]];
-let tech = 'pv', V = {};
-const finDefaults = () => ({base: D ? +D.rates.monthly.e3m[D.rates.monthly.e3m.length - 1].toFixed(2) : 2.6, marge: 1.7, tenor: 18});
+const TECH = {
+  pv: {mw: 20, capex: 850, yld: 1300, deg: 0.4, life: 30, opex: 20, ifer: 3.588, tarif: 61.33, ppa: 65},
+  wd: {mw: 20, capex: 1500, yld: 2300, deg: 0.2, life: 25, opex: 45, ifer: 8.62, tarif: 77.08, ppa: 75}
+};
+const COMMON = {infl: 2, crdur: 20, ppadur: 15, ppaidx: 0, mbase: 70, mesc: 2, debt: 'sculpt', gear: 70, dscr: 1.3, tenor: 18, marge: 1.7, is: 25, amort: 20, ke: 8};
+const GROUPS = [
+  ['Projet', [['mw', 'Puissance (MW)', 1], ['capex', 'CAPEX (€/kW)', 10], ['yld', 'Productible (kWh/kW/an)', 10], ['deg', 'Dégradation annuelle (%)', 0.05], ['life', 'Durée de vie (ans)', 1]]],
+  ['Exploitation', [['opex', 'OPEX (€/kW/an)', 1], ['ifer', 'IFER (€/kW/an)', 0.01], ['infl', 'Inflation des coûts (%/an)', 0.1]]],
+  ['Revenus', [['tarif', 'Tarif de référence CRE (€/MWh)', 0.5, 'cr'], ['crdur', 'Durée du contrat CRE (ans)', 1, 'cr'], ['ppa', 'Prix du PPA (€/MWh)', 0.5, 'ppa'], ['ppadur', 'Durée du PPA (ans)', 1, 'ppa'], ['ppaidx', 'Indexation du PPA (%/an)', 0.1, 'ppa'], ['mbase', 'Prix de marché base, année 1 (€/MWh)', 1], ['mesc', 'Évolution du prix de marché (%/an)', 0.1], ['capt', 'Taux de capture (%)', 1]]],
+  ['Financement', [['debt', 'Dimensionnement de la dette', 0, 'sel'], ['gear', 'Part de dette (%)', 1, 'gear'], ['dscr', 'DSCR cible', 0.05, 'sculpt'], ['base', 'Taux de base, swap ou Euribor (%)', 0.05], ['marge', 'Marge bancaire (%)', 0.05], ['tenor', 'Maturité de la dette (ans)', 1]]],
+  ['Fiscalité et rendement', [['is', 'Impôt sur les sociétés (%)', 0.5], ['amort', 'Durée d\'amortissement (ans)', 1], ['ke', 'Rendement exigé des fonds propres (%)', 0.5]]]
+];
+let tech = 'pv', mode = 'cr', V = {};
+const capDefault = t => { const A = typeof last12 === 'function' && D ? last12(0) : []; if (A.length < 12) return t === 'pv' ? 60 : 85;
+  const b = wavg(A, r => r.base, r => r.hours), c = t === 'pv' ? wavg(A, r => r.cap_sol, r => r.prod.sol) : wavg(A, r => r.cap_wind, wind); return Math.round(c / b * 100); };
+const baseDefault = () => D ? +D.rates.monthly.e3m[D.rates.monthly.e3m.length - 1].toFixed(2) : 2.6;
+function defaults(t) { return {...TECH[t], ...COMMON, capt: capDefault(t), base: baseDefault()}; }
 function irr(cf) {
-  const npv = r => cf.reduce((a, c, t) => a + c / Math.pow(1 + r, t), 0); let lo = -0.9, hi = 1;
+  const npv = r => cf.reduce((a, c, t) => a + c / Math.pow(1 + r, t), 0); let lo = -0.9, hi = 1.5;
   if (npv(lo) * npv(hi) > 0) return NaN;
   for (let i = 0; i < 120; i++) { const m = (lo + hi) / 2; if (npv(lo) * npv(m) <= 0) hi = m; else lo = m; }
   return (lo + hi) / 2;
 }
-function model(shock) {
-  const kw = V.mw * 1000, capex = kw * V.capex, eb = [];
-  for (let t = 1; t <= 30; t++) eb.push(kw * V.yld * Math.pow(1 - V.deg / 100, t - 1) / 1000 * (t <= 20 ? V.tarif : V.merch) - kw * V.opex * Math.pow(1.02, t - 1));
-  const r = (V.base + V.marge) / 100 + shock / 10000, n = Math.max(1, Math.min(30, Math.round(V.tenor))), af = r > 0 ? (1 - Math.pow(1 + r, -n)) / r : n;
-  const debt = capex * V.gear / 100, ds = debt / af, minE = Math.min(...eb.slice(0, n));
-  return {pj: irr([-capex, ...eb]), eq: irr([-(capex - debt), ...eb.map((e, i) => i < n ? e - ds : e)]), dscr: minE / ds, dmax: minE / 1.3 * af / capex * 100, rate: r * 100};
+function model(P, m) {
+  const kw = P.mw * 1000, capex = kw * P.capex, N = Math.max(1, Math.round(P.life)), Y = [];
+  for (let t = 1; t <= N; t++) {
+    const prod = kw * P.yld * Math.pow(1 - P.deg / 100, t - 1) / 1000;
+    const merch = P.mbase * Math.pow(1 + P.mesc / 100, t - 1) * P.capt / 100;
+    const contract = m === 'cr' ? (t <= P.crdur ? P.tarif : null) : m === 'ppa' ? (t <= P.ppadur ? P.ppa * Math.pow(1 + P.ppaidx / 100, t - 1) : null) : null;
+    const price = contract == null ? merch : contract;
+    const opex = kw * (P.opex + P.ifer) * Math.pow(1 + P.infl / 100, t - 1);
+    Y.push({t, prod, price, rev: prod * price, opex, ebitda: prod * price - opex, dep: t <= P.amort ? capex / P.amort : 0, contract: contract != null});
+  }
+  const r = (P.base + P.marge) / 100, n = Math.min(Math.max(1, Math.round(P.tenor)), N), is = P.is / 100;
+  const taxes = interest => { let loss = 0; return Y.map((y, i) => { let base = y.ebitda - y.dep - (interest[i] || 0); if (base < 0) { loss -= base; return 0; } const used = Math.min(loss, base); loss -= used; return (base - used) * is; }); };
+  const amortize = (D, ds) => { let bal = D; const it = [], pr = []; for (let i = 0; i < N; i++) { const iv = i < n ? bal * r : 0, p = i < n ? Math.max(0, Math.min(bal, ds[i] - iv)) : 0; it.push(iv); pr.push(p); bal -= p; } return {it, pr}; };
+  let D, ds, sched;
+  if (P.debt === 'gear') {
+    D = capex * P.gear / 100; const a = r > 0 ? D * r / (1 - Math.pow(1 + r, -n)) : D / n;
+    ds = Y.map((y, i) => i < n ? a : 0); sched = amortize(D, ds);
+  } else {
+    D = capex * 0.7; ds = Y.map((y, i) => i < n ? (r > 0 ? D * r / (1 - Math.pow(1 + r, -n)) : D / n) : 0); sched = amortize(D, ds);
+    for (let k = 0; k < 30; k++) {
+      const tax = taxes(sched.it);
+      ds = Y.map((y, i) => i < n ? Math.max(0, (y.ebitda - tax[i]) / P.dscr) : 0);
+      D = ds.reduce((a, v, i) => a + v / Math.pow(1 + r, i + 1), 0);
+      const cap = capex * 0.9; if (D > cap) { ds = ds.map(v => v * cap / D); D = cap; }
+      sched = amortize(D, ds);
+    }
+  }
+  const tax = taxes(sched.it), utax = taxes(Y.map(() => 0));
+  Y.forEach((y, i) => { y.interest = sched.it[i]; y.principal = sched.pr[i]; y.ds = i < n ? sched.it[i] + sched.pr[i] : 0; y.tax = tax[i]; y.cfads = y.ebitda - tax[i]; y.eq = y.cfads - y.ds; y.dscr = y.ds > 0 ? y.cfads / y.ds : null; });
+  const eqcf = [-(capex - D), ...Y.map(y => y.eq)], pjcf = [-capex, ...Y.map((y, i) => y.ebitda - utax[i])];
+  const ke = P.ke / 100, g = D / capex, w = g * r * (1 - is) + (1 - g) * ke;
+  const pvC = Y.reduce((a, y) => a + y.opex / Math.pow(1 + w, y.t), capex), pvE = Y.reduce((a, y) => a + y.prod / Math.pow(1 + w, y.t), 0);
+  const ds_ = Y.filter(y => y.dscr != null).map(y => y.dscr);
+  return {Y, capex, D, r, eqIrr: irr(eqcf), pjIrr: irr(pjcf), npv: eqcf.reduce((a, c, t) => a + c / Math.pow(1 + ke, t), 0),
+    lcoe: pvC / pvE, wacc: w, dscrMin: ds_.length ? Math.min(...ds_) : null, dscrAvg: ds_.length ? ds_.reduce((a, b) => a + b, 0) / ds_.length : null};
 }
-const pc = x => isNaN(x) ? 'n.d.' : f1(x * 100) + ' %';
+const pc = x => isNaN(x) || x == null ? 'n.d.' : f1(x * 100) + ' %';
+const meur = x => (Math.abs(x) >= 1e6 ? f1(x / 1e6) + ' M€' : f0(x / 1e3) + ' k€');
+function renderInputs() {
+  $('inputs').innerHTML = GROUPS.map(([g, F]) => `<fieldset><legend>${g}</legend><div class="inputs">` + F.map(([k, l, st, tag]) => {
+    if (tag === 'sel') return `<div><label for="in-${k}">${l}</label><select id="in-${k}"><option value="sculpt">Sculptée sur un DSCR cible</option><option value="gear">Part de dette fixe, annuités constantes</option></select></div>`;
+    const hide = (tag === 'cr' && mode !== 'cr') || (tag === 'ppa' && mode !== 'ppa') || (tag === 'gear' && V.debt !== 'gear') || (tag === 'sculpt' && V.debt === 'gear');
+    return `<div${hide ? ' hidden' : ''}><label for="in-${k}">${l}</label><input id="in-${k}" type="number" inputmode="decimal" step="${st}"></div>`;
+  }).join('') + '</div></fieldset>').join('');
+  GROUPS.forEach(([, F]) => F.forEach(([k]) => { $('in-' + k).value = V[k]; }));
+  const mtxt = mode === 'cr' ? `Complément de rémunération : le parc touche le tarif de référence pendant ${V.crdur} ans, puis le prix de marché capté. Tarif par défaut : dernier prix moyen des lauréats CRE.` : mode === 'ppa' ? `PPA : prix fixe pendant ${V.ppadur} ans, indexé de ${f1(V.ppaidx)} %/an, puis prix de marché capté. Le prix par défaut est une hypothèse à remplacer par une offre réelle.` : 'Marché : le parc vend au prix spot et touche le prix base multiplié par son taux de capture.';
+  $('calcNote').textContent = `${mtxt} Taux de capture par défaut : moyenne des 12 derniers mois complets en France (section électricité). Prix de marché futur : hypothèse, aucun prix à terme gratuit n'étant publié. IFER 2026 : 3,588 €/kW pour le solaire mis en service après 2021, 8,62 €/kW pour l'éolien. CAPEX, OPEX et productible sont des ordres de grandeur.`;
+}
+function readInputs() { GROUPS.forEach(([, F]) => F.forEach(([k, , , tag]) => { const el = $('in-' + k); if (!el) return; if (tag === 'sel') V[k] = el.value; else { const v = parseFloat(el.value); if (!isNaN(v)) V[k] = v; } })); }
 function calc() {
-  FIELDS.forEach(([k]) => { const v = parseFloat($('in-' + k).value); if (!isNaN(v)) V[k] = v; });
-  const m = model(0);
-  $('rEq').textContent = pc(m.eq); $('rPj').textContent = pc(m.pj);
-  $('rDs').textContent = isFinite(m.dscr) ? f2(m.dscr) + 'x' : 'n.d.'; $('rDm').textContent = f0(m.dmax) + ' %';
-  $('shockTab').innerHTML = [0, 100, 200, 300].map(s => { const k = model(s); return `<tr><td>${s ? '+' + s + ' pb' : 'Aujourd\'hui'}</td><td class="n">${f2(k.rate)} %</td><td class="n">${pc(k.eq)}</td><td class="n">${f0(k.dmax)} % du CAPEX</td></tr>`; }).join('');
+  readInputs();
+  const R0 = model(V, mode), y1 = R0.Y[0];
+  $('rEq').textContent = pc(R0.eqIrr); $('rPj').textContent = pc(R0.pjIrr); $('rNpv').textContent = meur(R0.npv);
+  $('rLcoe').textContent = f1(R0.lcoe) + ' €/MWh'; $('rDebt').textContent = f0(R0.D / R0.capex * 100) + ' %';
+  $('rDs').textContent = R0.dscrMin == null ? 'n.d.' : f2(R0.dscrMin) + 'x'; $('rDsAvg').textContent = R0.dscrAvg == null ? 'n.d.' : f2(R0.dscrAvg) + 'x';
+  $('shockTab').innerHTML = [0, 100, 200, 300].map(sh => { const k = model({...V, base: V.base + sh / 100}, mode); return `<tr><td>${sh ? '+' + sh + ' pb' : 'Aujourd\'hui'}</td><td class="n">${f2(k.r * 100)} %</td><td class="n">${f0(k.D / k.capex * 100)} % du CAPEX</td><td class="n">${pc(k.eqIrr)}</td></tr>`; }).join('');
+  $('rNote').textContent = `Année 1 : ${f0(y1.prod)} MWh vendus à ${f1(y1.price)} €/MWh, EBITDA ${meur(y1.ebitda)}. CAPEX ${meur(R0.capex)}, dette ${meur(R0.D)} à ${f2(R0.r * 100)} %. VAN au taux de ${f1(V.ke)} % ; LCOE actualisé au coût moyen du capital (${f1(R0.wacc * 100)} %).` + (R0.dscrMin != null && R0.dscrMin < 1 ? ' Attention : certaines années, le service de la dette dépasse les flux disponibles ; aucune banque ne prêterait ce montant.' : '') + (R0.npv < 0 && !(R0.dscrMin < 1) ? ` Avec ces hypothèses, le TRI actionnaire reste sous le rendement exigé de ${f1(V.ke)} % : il faut un CAPEX plus bas, un meilleur productible ou un prix plus élevé.` : '');
+  drawTorn(); drawCF(R0); renderCFTable(R0);
+  store.set('te-calc', JSON.stringify({tech, mode, V}));
 }
+function drawTorn() {
+  const svg = $('tornSvg'), W = svg.clientWidth, H = svg.clientHeight; if (!W) return;
+  const base = model(V, mode).eqIrr, priceKey = mode === 'cr' ? 'tarif' : mode === 'ppa' ? 'ppa' : 'mbase';
+  const cases = [['CAPEX ±10 %', {capex: V.capex * 1.1}, {capex: V.capex * 0.9}], ['Productible ±10 %', {yld: V.yld * 0.9}, {yld: V.yld * 1.1}],
+    [(mode === 'cr' ? 'Tarif CRE' : mode === 'ppa' ? 'Prix PPA' : 'Prix de marché') + ' ±10 %', {[priceKey]: V[priceKey] * 0.9}, {[priceKey]: V[priceKey] * 1.1}],
+    ['OPEX ±10 %', {opex: V.opex * 1.1}, {opex: V.opex * 0.9}], ['Taux ±100 pb', {base: V.base + 1}, {base: V.base - 1}],
+    ['Taux de capture ±10 pts', {capt: V.capt - 10}, {capt: V.capt + 10}], ['Durée de vie ±5 ans', {life: V.life - 5}, {life: V.life + 5}]]
+    .map(([l, lo, hi]) => ({l, lo: model({...V, ...lo}, mode).eqIrr, hi: model({...V, ...hi}, mode).eqIrr})).filter(c => isFinite(c.lo) && isFinite(c.hi))
+    .sort((a, b) => Math.abs(b.hi - b.lo) - Math.abs(a.hi - a.lo));
+  const P = {l: W < 520 ? 120 : 170, r: 50, t: 8, b: 20}, all = cases.flatMap(c => [c.lo, c.hi]).concat(base);
+  const mn = Math.min(...all), mx = Math.max(...all), pad = (mx - mn) * .08 || .01, X = v => P.l + (v - mn + pad) / (mx - mn + 2 * pad) * (W - P.l - P.r);
+  const bh = (H - P.t - P.b) / cases.length;
+  let g = `<line x1="${X(base)}" x2="${X(base)}" y1="${P.t}" y2="${H - P.b}" stroke="var(--ink)" stroke-width="1.5"/><text x="${X(base)}" y="${H - 4}" text-anchor="middle" font-size="12" fill="var(--ink)">${pc(base)}</text>`;
+  cases.forEach((c, i) => { const y = P.t + i * bh + bh * .2, h = bh * .6, a = Math.min(c.lo, c.hi), b = Math.max(c.lo, c.hi);
+    g += `<text x="${P.l - 8}" y="${y + h / 2 + 4}" text-anchor="end" font-size="12" fill="var(--ink)">${esc(c.l)}</text>`;
+    g += `<rect x="${X(Math.min(base, c.lo))}" y="${y}" width="${Math.abs(X(c.lo) - X(base))}" height="${h}" fill="#e8221f" opacity=".85"/><rect x="${X(Math.min(base, c.hi))}" y="${y}" width="${Math.abs(X(c.hi) - X(base))}" height="${h}" fill="#2f9c86" opacity=".85"/>`;
+    g += `<text x="${X(a) - 4}" y="${y + h / 2 + 4}" text-anchor="end" font-size="11" fill="var(--mut)">${f1(a * 100)}</text><text x="${X(b) + 4}" y="${y + h / 2 + 4}" font-size="11" fill="var(--mut)">${f1(b * 100)}</text>`; });
+  svg.innerHTML = g;
+  $('tornSrc').textContent = 'En rouge le cas défavorable, en vert le cas favorable. Chaque barre fait varier un seul paramètre, les autres restant fixes' + (V.debt === 'gear' ? '.' : ' ; la dette sculptée se redimensionne à chaque cas.');
+}
+function drawCF(R0) {
+  const svg = $('cfSvg'), W = svg.clientWidth, H = svg.clientHeight; if (!W) return;
+  const Y = R0.Y, P = {l: 48, r: 10, t: 10, b: 24}, mx = Math.max(...Y.map(y => Math.max(y.cfads, y.ds))) / 1e3, mn = Math.min(0, ...Y.map(y => y.cfads / 1e3));
+  const st = nice((mx - mn) / 4), hi = Math.ceil(mx / st) * st, lo = Math.floor(mn / st) * st, bw = (W - P.l - P.r) / Y.length, yv = v => H - P.b - (v - lo) / (hi - lo) * (H - P.t - P.b);
+  let g = axisY(W, H, P, lo, hi, st, v => f0(v));
+  Y.forEach((y, i) => { const x = P.l + i * bw, v = y.cfads / 1e3; g += `<rect x="${x + bw * .15}" y="${Math.min(yv(v), yv(0))}" width="${bw * .7}" height="${Math.abs(yv(0) - yv(v))}" fill="${y.contract ? '#2f9c86' : '#9fcfc4'}"><title>Année ${y.t} : CFADS ${f0(v)} k€, service de la dette ${f0(y.ds / 1e3)} k€${y.dscr ? ', DSCR ' + f2(y.dscr) : ''}</title></rect>`;
+    if ((y.t % 5 === 0 || y.t === 1)) g += `<text x="${x + bw / 2}" y="${H - 6}" text-anchor="middle" font-size="12" fill="var(--mut)">${y.t}</text>`; });
+  g += `<polyline points="${Y.map((y, i) => (P.l + i * bw + bw / 2) + ',' + yv(y.ds / 1e3)).join(' ')}" fill="none" stroke="var(--ink)" stroke-width="2.5"/>`;
+  svg.innerHTML = g;
+  $('cfLeg').innerHTML = [['CFADS sous contrat', '#2f9c86'], ['CFADS au prix de marché', '#9fcfc4'], ['Service de la dette', 'var(--ink)']].map(x => `<span><i style="background:${x[1]}"></i>${x[0]}</span>`).join('') + '<span class="src" style="margin:0">CFADS : flux disponibles pour la dette, après impôt. Années en abscisse.</span>';
+}
+const CFCOLS = [['t', 'Année', 0], ['prod', 'Production (MWh)', 0], ['price', 'Prix (€/MWh)', 2], ['rev', 'Revenus (k€)', 1e3], ['opex', 'OPEX et IFER (k€)', 1e3], ['ebitda', 'EBITDA (k€)', 1e3], ['tax', 'Impôt (k€)', 1e3], ['cfads', 'CFADS (k€)', 1e3], ['interest', 'Intérêts (k€)', 1e3], ['principal', 'Remboursement (k€)', 1e3], ['dscr', 'DSCR', 'x'], ['eq', 'Flux actionnaire (k€)', 1e3]];
+function renderCFTable(R0) {
+  const cell = (y, [k, , d]) => { const v = y[k]; if (v == null) return ''; return d === 1e3 ? f0(v / 1e3) : d === 'x' ? f2(v) : d === 2 ? f2(v) : f0(v); };
+  $('cfTab').innerHTML = `<thead><tr>${CFCOLS.map(c => `<th class="n">${c[1]}</th>`).join('')}</tr></thead><tbody>` + R0.Y.map(y => `<tr>${CFCOLS.map(c => `<td class="n">${cell(y, c)}</td>`).join('')}</tr>`).join('') + '</tbody>';
+}
+function setMode(m) { mode = m; document.querySelectorAll('#modeSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === m)); readInputs(); renderInputs(); calc(); }
 function setTech(t, reset) {
-  tech = t; V = reset ? {...PRE[t], ...finDefaults()} : {...V, ...PRE[t]};
+  if (document.getElementById('in-mw')) readInputs();
+  tech = t; V = reset || !V.mw ? defaults(t) : {...V, ...TECH[t], capt: capDefault(t)};
   document.querySelectorAll('#techSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === t));
-  FIELDS.forEach(([k]) => { $('in-' + k).value = V[k]; }); calc(); store.set('te-tech', t);
+  renderInputs(); calc();
+}
+function scenarioLink() {
+  const q = new URLSearchParams({tech, mode, ...Object.fromEntries(Object.entries(V).map(([k, v]) => [k, typeof v === 'number' ? +v.toFixed(4) : v]))});
+  return location.origin + location.pathname + '#calc?' + q.toString();
+}
+function loadScenario() {
+  const h = location.hash; if (!h.startsWith('#calc?')) return false;
+  const q = new URLSearchParams(h.slice(6)); const t = q.get('tech') === 'wd' ? 'wd' : 'pv', m = ['cr', 'ppa', 'mkt'].includes(q.get('mode')) ? q.get('mode') : 'cr';
+  V = defaults(t); q.forEach((v, k) => { if (k in V) V[k] = k === 'debt' ? (v === 'gear' ? 'gear' : 'sculpt') : (isNaN(parseFloat(v)) ? V[k] : parseFloat(v)); });
+  tech = t; mode = m; document.querySelectorAll('#techSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === t));
+  document.querySelectorAll('#modeSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === m));
+  renderInputs(); calc(); setTimeout(() => $('calculateur').scrollIntoView(), 300); return true;
+}
+async function exportXlsx() {
+  $('calcMsg').textContent = 'Préparation du fichier…';
+  try {
+    if (!window.XLSX) await new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'; s.onload = ok; s.onerror = ko; document.head.appendChild(s); });
+    const R0 = model(V, mode), wb = XLSX.utils.book_new();
+    const labels = Object.fromEntries(GROUPS.flatMap(([, F]) => F.map(([k, l]) => [k, l])));
+    const hyp = [['Terminal Énergie France : calculateur de projet', ''], ['Date', new Date().toLocaleDateString('fr-FR')], ['Technologie', tech === 'pv' ? 'Solaire au sol' : 'Éolien terrestre'], ['Mode de vente', {cr: 'Complément de rémunération CRE', ppa: 'PPA', mkt: 'Marché'}[mode]], ['', ''], ...Object.entries(V).map(([k, v]) => [labels[k] || k, k === 'debt' ? (v === 'gear' ? 'Part de dette fixe' : 'Sculptée sur DSCR cible') : v])];
+    const res = [['Indicateur', 'Valeur'], ['TRI actionnaire après impôt', R0.eqIrr], ['TRI projet après impôt', R0.pjIrr], ['VAN fonds propres (€)', Math.round(R0.npv)], ['LCOE (€/MWh)', +R0.lcoe.toFixed(2)], ['CAPEX (€)', Math.round(R0.capex)], ['Dette (€)', Math.round(R0.D)], ['Taux de la dette', R0.r], ['DSCR minimum', R0.dscrMin], ['DSCR moyen', R0.dscrAvg], ['Coût moyen du capital', R0.wacc]];
+    const flux = [CFCOLS.map(c => c[1].replace(' (k€)', ' (€)'))].concat(R0.Y.map(y => CFCOLS.map(([k, , d]) => y[k] == null ? null : d === 1e3 ? Math.round(y[k]) : +(+y[k]).toFixed(d === 0 ? 0 : 3))));
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(res), 'Résultats');
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(hyp), 'Hypothèses');
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(flux), 'Flux annuels');
+    XLSX.writeFile(wb, `terminal-energie-${tech}-${mode}.xlsx`);
+    $('calcMsg').textContent = 'Fichier téléchargé.';
+  } catch (e) { $('calcMsg').textContent = 'L\'export n\'a pas pu se faire. Réessaie dans un instant.'; }
 }
 
 // ---------- Démarrage ----------
-const ro = new ResizeObserver(() => { drawMix(); drawSpot(); if (D) { drawFin(); drawFuel(); drawAO(); drawCross(); drawCap(); drawNeg(); drawProdM(); drawNb(); } });
-['mixSvg', 'spotSvg', 'aoSvg', 'co2Svg', 'brentSvg', 'coutSvg', 'mcSvg', 'spreadSvg', 'curveSvg', 'dailySvg', 'souvSvg', 'inflSvg', 'detteSvg', 'creditSvg', 'crossSvg', 'capSvg', 'negSvg', 'prodMSvg', 'nbSvg'].forEach(id => ro.observe($(id)));
+const ro = new ResizeObserver(() => { drawMix(); drawSpot(); if (D) { drawFin(); drawFuel(); drawAO(); drawCross(); if (V.mw) { drawTorn(); drawCF(model(V, mode)); } drawCap(); drawNeg(); drawProdM(); drawNb(); } });
+['mixSvg', 'spotSvg', 'aoSvg', 'tornSvg', 'cfSvg', 'co2Svg', 'brentSvg', 'coutSvg', 'mcSvg', 'spreadSvg', 'curveSvg', 'dailySvg', 'souvSvg', 'inflSvg', 'detteSvg', 'creditSvg', 'crossSvg', 'capSvg', 'negSvg', 'prodMSvg', 'nbSvg'].forEach(id => ro.observe($(id)));
 function seg(id, set) { $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; document.querySelectorAll('#' + id + ' button').forEach(x => x.setAttribute('aria-pressed', x === b)); set(b.dataset.v); }); }
 seg('prodSeg', v => { prodView = v; drawMix(); });
 seg('capSeg', v => { capView = v; drawCap(); });
@@ -627,10 +751,14 @@ $('aoSel').addEventListener('change', e => { aoSel = e.target.value; renderAO();
 $('agTab').addEventListener('click', e => { const b = e.target.closest('[data-ics]'); if (b) { const a = R.agenda[+b.dataset.ics]; downloadIcs([a], 'terminal-energie-' + a.date + '.ics'); } });
 $('icsAll').addEventListener('click', () => { const t = new Date().toISOString().slice(0, 10); downloadIcs(R.agenda.filter(a => a.date >= t), 'terminal-energie-agenda.ics'); });
 $('pdfBtn').addEventListener('click', () => { $('studyDate').textContent = new Date().toLocaleDateString('fr-FR'); $('studyProfile').textContent = PROFILES[profile].name; window.print(); });
-$('inputs').innerHTML = FIELDS.map(([k, l, s]) => `<div><label for="in-${k}">${l}</label><input id="in-${k}" type="number" inputmode="decimal" step="${s}"></div>`).join('');
 $('inputs').addEventListener('input', calc);
+$('inputs').addEventListener('change', e => { if (e.target.id === 'in-debt') { readInputs(); renderInputs(); calc(); } });
 $('techSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setTech(b.dataset.v, false); });
-$('resetCalc').addEventListener('click', () => setTech(tech, true));
+$('modeSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setMode(b.dataset.v); });
+$('resetCalc').addEventListener('click', () => { setTech(tech, true); $('calcMsg').textContent = 'Valeurs par défaut rétablies.'; });
+$('xlsBtn').addEventListener('click', exportXlsx);
+$('linkBtn').addEventListener('click', async () => { const u = scenarioLink(); try { await navigator.clipboard.writeText(u); $('calcMsg').textContent = 'Lien copié.'; } catch (e) { $('calcMsg').textContent = u; } });
+window.addEventListener('hashchange', loadScenario);
 
 Promise.all([
   fetch('data/latest.json?t=' + Date.now()).then(r => r.json()),
@@ -644,7 +772,9 @@ Promise.all([
   $('serA').value = 'spot'; $('serB').value = 'fr10';
   $('serA').addEventListener('change', drawCross); $('serB').addEventListener('change', drawCross);
   renderKpis(); renderText(); renderReg(); renderElec(); renderJO(); renderAO(); drawAO();
-  setTech(store.get('te-tech') === 'wd' ? 'wd' : 'pv', true);
+  if (!loadScenario()) { let st = null; try { st = JSON.parse(store.get('te-calc') || 'null'); } catch (e) {}
+    if (st && st.V && st.V.mw) { tech = st.tech === 'wd' ? 'wd' : 'pv'; mode = ['cr', 'ppa', 'mkt'].includes(st.mode) ? st.mode : 'cr'; V = {...defaults(tech), ...st.V}; document.querySelectorAll('#techSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === tech)); document.querySelectorAll('#modeSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === mode)); renderInputs(); calc(); }
+    else setTech('pv', true); }
   renderFin(); renderFuel(); drawMix(); drawSpot(); drawFin(); drawFuel(); drawCross(); drawCap(); drawNeg(); drawProdM(); drawNb();
 }).catch(e => { $('stamp').textContent = 'Les données n\'ont pas pu être chargées. Recharge la page dans un instant.'; console.error(e); });
 }

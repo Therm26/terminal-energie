@@ -11,7 +11,7 @@ Les données publiques de l'énergie et des infrastructures en France, sur un é
 - **Gaz et CO2** : prix du quota de CO2, coût d'une centrale gaz et charbon, marges (clean spark et dark spreads), Brent
 - **Croiser deux séries** : graphique à double axe et corrélation sur 25 mois
 - **Textes et appels d'offres** : chaque texte avec ce qu'il change en une phrase, filtres par filière, agenda exportable vers ton calendrier (.ics)
-- **Calculateur** : TRI projet, TRI actionnaire, DSCR et capacité d'endettement d'un parc solaire ou éolien, avec chocs de taux de +100 à +300 pb
+- **Calculateur** : parc solaire ou éolien vendu sous complément de rémunération CRE, en PPA ou au prix de marché ; impôt sur les sociétés avec amortissement et report des pertes, IFER, dette à annuités ou sculptée sur un DSCR cible ; TRI projet et actionnaire après impôt, VAN, LCOE, DSCR, chocs de taux, sensibilités, flux annuels, export Excel et lien de scénario
 - **Profils métier** : investisseur, banquier project finance, développeur, acheteur d'énergie
 - **Export PDF** de la page en étude datée
 
