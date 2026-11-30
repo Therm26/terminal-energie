@@ -7,7 +7,8 @@ Les données publiques de l'énergie et des infrastructures en France, sur un é
 ## Ce qu'on y trouve
 
 - **Marché électricité** : production par filière sur 24 h, mix en direct, prix spot day-ahead (aujourd'hui, demain, 31 jours, 25 mois)
-- **Taux** : OAT 10 ans, Bund 10 ans, Euribor 3 mois, taux de dépôt BCE, €STR
+- **Taux** : courbe zone euro 3 mois à 30 ans, taux souverains de 7 pays, inflation et taux réel, coût indicatif de la dette projet, crédit aux entreprises
+- **Gaz et CO2** : prix du quota de CO2, coût d'une centrale gaz et charbon, marges (clean spark et dark spreads), Brent
 - **Croiser deux séries** : graphique à double axe et corrélation sur 25 mois
 - **Textes et appels d'offres** : chaque texte avec ce qu'il change en une phrase, filtres par filière, agenda exportable vers ton calendrier (.ics)
 - **Calculateur** : TRI projet, TRI actionnaire, DSCR et capacité d'endettement d'un parc solaire ou éolien, avec chocs de taux de +100 à +300 pb
@@ -20,7 +21,9 @@ Les données publiques de l'énergie et des infrastructures en France, sur un é
 |---|---|
 | Production, consommation, CO2 | RTE éCO2mix temps réel via [ODRE](https://odre.opendatasoft.com/explore/dataset/eco2mix-national-tr/) |
 | Prix spot France | EPEX SPOT via [Energy-Charts](https://www.energy-charts.info/) (Fraunhofer ISE) |
-| Taux | [BCE Data Portal](https://data.ecb.europa.eu/) |
+| Taux, change | [BCE Data Portal](https://data.ecb.europa.eu/), [Eurostat](https://ec.europa.eu/eurostat) pour l'inflation |
+| Quotas CO2 | Enchères primaires [EEX](https://www.eex.com/en/markets/environmentals/eu-ets1-eu-ets2-auctions) |
+| Gaz TTF, charbon (mensuel), Brent | FMI et EIA via [FRED](https://fred.stlouisfed.org/) |
 | Textes, AO, agenda | CRE, Journal officiel, ministère (tenus à la main dans `data/reglementation.json`) |
 
 ## Fonctionnement

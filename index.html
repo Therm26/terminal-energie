@@ -18,7 +18,7 @@
 <div class="wrap navin">
 <a class="brand" href="#top">Terminal Énergie</a>
 <div class="links scroll">
-<a href="#electricite">Électricité</a><a href="#taux">Taux</a><a href="#croiser">Croiser</a><a href="#reglementation">Textes et agenda</a><a href="#calculateur">Calculateur</a><a href="#methode">Sources</a>
+<a href="#electricite">Électricité</a><a href="#taux">Taux</a><a href="#gaz">Gaz et CO2</a><a href="#croiser">Croiser</a><a href="#reglementation">Textes et agenda</a><a href="#calculateur">Calculateur</a><a href="#methode">Sources</a>
 </div>
 </div>
 </nav>
@@ -196,6 +196,62 @@
 </div>
 </section>
 
+<section class="band sec" id="gaz" data-k="fuel">
+<div class="wrap">
+<h2>Gaz, CO2 et centrales thermiques</h2>
+<p class="lead" id="fuelLead"></p>
+<div class="subnav scroll" aria-label="Rubriques gaz et carbone">
+<a href="#g-co2">Prix du CO2</a><a href="#g-cout">Coût d'une centrale gaz</a><a href="#g-spot">Spot et coûts marginaux</a><a href="#g-spread">Marges des centrales</a><a href="#g-brent">Pétrole</a><a href="#g-table">Tableau mensuel</a>
+</div>
+<div class="kpis inner" id="fuelKpis"></div>
+
+<div class="block" id="g-co2">
+<h3>Prix du quota de CO2 (EUA), en €/tonne</h3>
+<p class="lead" id="co2Lead"></p>
+<div class="fig sm"><svg id="co2Svg" role="img" aria-label="Prix du CO2"></svg></div>
+<div class="src">Source : EEX, prix des enchères primaires de quotas européens (moyenne des enchères du jour). Les jours sans enchère reprennent le dernier prix connu.</div>
+</div>
+
+<div class="block" id="g-cout">
+<h3>Coût de production d'une centrale gaz, en €/MWh d'électricité</h3>
+<p class="lead" id="coutLead"></p>
+<div class="fig sm"><svg id="coutSvg" role="img" aria-label="Coût d'une centrale gaz décomposé"></svg></div>
+<div class="legend" id="coutLeg"></div>
+<div class="src">Centrale à cycle combiné, rendement 50 % : 2 MWh de gaz et 0,404 tonne de CO2 par MWh produit. Gaz : moyenne mensuelle du TTF publiée par le FMI (source FRED), convertie en €/MWh au taux BCE ; elle paraît avec un à deux mois de décalage.</div>
+</div>
+
+<div class="block" id="g-spot">
+<h3>Prix spot France et coût des centrales gaz et charbon, en €/MWh</h3>
+<p class="lead" id="mcLead"></p>
+<div class="fig"><svg id="mcSvg" role="img" aria-label="Prix spot et coûts marginaux"></svg></div>
+<div class="legend" id="mcLeg"></div>
+<div class="src">Centrale charbon : rendement 38 %, charbon australien (FMI) faute de série gratuite pour le charbon livré à Rotterdam (API2). Spot : moyenne mensuelle EPEX SPOT.</div>
+</div>
+
+<div class="block" id="g-spread">
+<h3>Marge d'une centrale gaz et d'une centrale charbon en France, en €/MWh</h3>
+<p class="lead" id="spreadLead"></p>
+<div class="fig sm"><svg id="spreadSvg" role="img" aria-label="Clean spark et dark spreads"></svg></div>
+<div class="legend" id="spreadLeg"></div>
+<div class="src">Clean spark spread : prix de l'électricité moins le gaz et le CO2 d'une centrale à cycle combiné. Clean dark spread : même calcul pour une centrale charbon. Avant coûts fixes, maintenance et frais de réseau.</div>
+</div>
+
+<div class="block" id="g-brent">
+<h3>Pétrole Brent, en $/baril et €/baril</h3>
+<p class="lead" id="brentLead"></p>
+<div class="fig sm"><svg id="brentSvg" role="img" aria-label="Prix du Brent"></svg></div>
+<div class="legend" id="brentLeg"></div>
+<div class="src">Source : EIA via FRED (prix spot Brent Europe, publié avec quelques jours de décalage), converti au taux de change BCE.</div>
+</div>
+
+<div class="block" id="g-table">
+<h3>Tableau mensuel sur 13 mois</h3>
+<div class="scroll"><table class="mtab"><thead><tr><th>Mois</th><th class="n">Gaz TTF</th><th class="n">CO2</th><th class="n">Coût gaz</th><th class="n">Coût charbon</th><th class="n">Spot base</th><th class="n">Marge gaz base</th><th class="n">Marge gaz pointe</th><th class="n">Marge charbon</th></tr></thead><tbody id="gTab"></tbody></table></div>
+<div class="src">Gaz en €/MWh de gaz, CO2 en €/t, coûts et marges en €/MWh d'électricité. Case vide : donnée pas encore publiée.</div>
+</div>
+</div>
+</section>
+
 <section class="band sec" id="croiser" data-k="cross">
 <div class="wrap">
 <h2>Croiser deux séries</h2>
@@ -255,7 +311,7 @@
 <div class="wrap">
 <h2>Sources et méthode</h2>
 <div class="cols">
-<p>Les chiffres viennent de sources publiques et gratuites : <a href="https://odre.opendatasoft.com/explore/dataset/eco2mix-national-tr/">RTE éCO2mix via ODRE</a> pour la production et la consommation, <a href="https://www.energy-charts.info/">Energy-Charts (Fraunhofer ISE)</a> pour les prix EPEX SPOT, le <a href="https://data.ecb.europa.eu/">BCE Data Portal</a> pour les taux, la <a href="https://www.cre.fr/">CRE</a> et le Journal officiel pour les textes.</p>
+<p>Les chiffres viennent de sources publiques et gratuites : <a href="https://odre.opendatasoft.com/explore/dataset/eco2mix-national-tr/">RTE éCO2mix via ODRE</a> pour la production et la consommation, <a href="https://www.energy-charts.info/">Energy-Charts (Fraunhofer ISE)</a> pour les prix EPEX SPOT et la production par filière, le <a href="https://data.ecb.europa.eu/">BCE Data Portal</a> pour les taux et le change, <a href="https://ec.europa.eu/eurostat">Eurostat</a> pour l'inflation, l'<a href="https://www.eex.com/">EEX</a> pour les quotas de CO2, le FMI et l'EIA via <a href="https://fred.stlouisfed.org/">FRED</a> pour le gaz, le charbon et le pétrole, la <a href="https://www.cre.fr/">CRE</a> et le Journal officiel pour les textes.</p>
 <p>Un script récupère les données deux fois par jour, à 7h et à 14h (après la publication des prix de demain), et met la page à jour. Si une source ne répond pas, la page garde la dernière valeur et la date affichée en haut reste celle du dernier relevé réussi. Les textes et l'agenda sont tenus à la main.</p>
 <p>Projet personnel de Théophile Herrmann (ESTP, emlyon). Code ouvert sur <a href="https://github.com/Therm26/terminal-energie">GitHub</a>. Rien ici n'est un conseil en investissement.</p>
 </div>
