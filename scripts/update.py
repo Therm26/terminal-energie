@@ -22,6 +22,7 @@ from zoneinfo import ZoneInfo
 import elec
 import rates as rates2
 import fuels
+import veille
 
 PARIS = ZoneInfo("Europe/Paris")
 ROOT = Path(__file__).resolve().parent.parent
@@ -212,6 +213,11 @@ def main():
         print("fuels : ok")
     except Exception as e:  # noqa: BLE001
         print(f"fuels : échec, valeur précédente gardée ({e!r})")
+    try:
+        data["veille"] = veille.update(get, get_bytes, data.get("veille"))
+        print("veille : ok")
+    except Exception as e:  # noqa: BLE001
+        print(f"veille : échec, valeur précédente gardée ({e!r})")
     if not ok:
         raise SystemExit("Aucune source n'a répondu")
     data["updated"] = datetime.now(PARIS).isoformat(timespec="minutes")
