@@ -1,0 +1,16 @@
+name: Test de sources
+on: workflow_dispatch
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          UA="terminal-energie (github.com/Therm26/terminal-energie)"
+          F=$(curl -s -A "$UA" https://echanges.dila.gouv.fr/OPENDATA/JORF/ | grep -o 'JORF_2026112[0-9]-[0-9]*\.tar\.gz' | sort -u | tail -3 | head -1)
+          echo "fichier $F"
+          curl -s -A "$UA" -o j.tgz "https://echanges.dila.gouv.fr/OPENDATA/JORF/$F"; ls -la j.tgz
+          tar tzf j.tgz | head -20; echo "nb fichiers $(tar tzf j.tgz | wc -l)"
+          X=$(tar tzf j.tgz | grep 'JORFTEXT.*\.xml' | head -1); echo "== $X"; tar xzf j.tgz "$X" -O | head -c 3000; echo
+          echo "== CRE"
+          curl -s -A "$UA" -w "\ncode %{http_code}\n" "https://www.cre.fr/documents/deliberations.html?tx_solr%5Bsort%5D=documentDatePublished+desc" > cre.html; tail -1 cre.html
+          grep -n -m1 -A40 '<h3' cre.html | head -c 4000
