@@ -141,3 +141,43 @@ button:not(.link):active{transform:scale(.97)}
 details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
 .rgrid .v{font-size:22px}
 @media(max-width:860px){.rgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+/* Navigation par onglets : une rubrique et un graphique à la fois */
+[hidden]{display:none!important}
+.off{display:none!important}
+html{scroll-padding-top:120px}
+.links a{position:relative}
+.links a[aria-current=page]{color:var(--ink);font-weight:600}
+.links a[aria-current=page]::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--ink);border-radius:2px}
+.navin{gap:18px}
+.navstamp{margin-left:auto;font-size:12px;color:var(--mut);white-space:nowrap;flex:none}
+@media(max-width:1100px){.navstamp{display:none}}
+.sec{border-top:0;padding-top:clamp(20px,3vw,36px)}
+.sec h2{font-size:clamp(22px,2.6vw,28px)}
+.sec>.wrap>.lead{max-width:90ch}
+.subnav{position:sticky;top:52px;z-index:4;background:var(--bg);margin:12px 0 18px;padding:10px 0;border-bottom:1px solid var(--line)}
+.subnav a[aria-current=page]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.sec .block,.sec .grid2{margin-top:18px}
+.subnav+.kpis.inner{margin:0 0 4px}
+.pager{display:flex;justify-content:space-between;gap:12px;margin-top:28px;padding-top:16px;border-top:1px solid var(--line);font-size:14px}
+.pager a{text-decoration:none;padding:8px 0;color:var(--mut)}.pager a:hover{color:var(--ink)}
+.pager a b{color:var(--ink);font-weight:600}
+.pager .nx{margin-left:auto;text-align:right}
+.home{padding-top:clamp(24px,3vw,40px)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr));gap:14px;margin-top:16px}
+.card{display:flex;flex-direction:column;gap:8px;padding:16px 18px;border:1px solid var(--line);border-radius:8px;text-decoration:none;background:var(--bg)}
+.card:hover{border-color:var(--ink)}
+.card h3{margin:0;font-size:18px}
+.card .fig1{font-family:"Space Grotesk",Inter,sans-serif;font-size:26px;font-weight:700;line-height:1.1}
+.card .fig1 small{font-size:13px;font-weight:500;color:var(--mut);margin-left:4px}
+.card p{margin:0;font-size:14px;color:var(--mut);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.card .sub{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:13px;margin-top:auto;padding-top:6px}
+.card .sub span{color:var(--ink);opacity:.75}
+.top{padding-bottom:clamp(20px,3vw,32px)}
+.top h1{font-size:clamp(28px,4vw,42px)}
+.printing .off:not([hidden]){display:revert!important}
+.printing .subnav,.printing .pager,.printing .home,.printing .navstamp{display:none!important}
+@media print{.off:not([hidden]){display:revert!important}.subnav,.pager,.home{display:none!important}}
+.card{position:relative}.card h3 a{text-decoration:none}.card h3 a::after{content:"";position:absolute;inset:0}.card .sub a{position:relative;z-index:1;color:var(--ink);opacity:.8;text-decoration:underline;text-underline-offset:2px}.card .sub a:hover{opacity:1}.card .kl{margin:0}
+@media(min-width:861px){#c-main .result{position:sticky;top:124px}}
+@media(max-width:600px){.kpis{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.kpi{padding:10px 12px}.kpi .l,.kpi .d{font-size:12px}.kpi .v{font-size:22px}.kpi .v small{font-size:12px}.navin{gap:14px}.subnav{padding:8px 0;margin:10px 0 14px}.subnav a{padding:6px 11px;font-size:13px}.sec h2{font-size:21px}.card{padding:14px}}
+.card p{-webkit-line-clamp:2}

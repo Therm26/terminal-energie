@@ -61,7 +61,9 @@ function renderKpis() {
     const k = K[id];
     return `<div class="kpi"><div class="l">${esc(k[0])}</div><div class="v num">${esc(k[1])}<small>${esc(k[2])}</small></div><div class="d ${k[4]}">${esc(k[3])}</div></div>`;
   }).join('');
-  PROFILES[profile].order.forEach((k, i) => { const s = document.querySelector(`[data-k="${k}"]`); if (s) s.style.order = i; });
+  PROFILES[profile].order.forEach((k, i) => { document.querySelectorAll(`.links [data-k="${k}"]`).forEach(a => a.style.order = i + 1); });
+  document.querySelectorAll('.links [data-k="home"]').forEach(a => a.style.order = 0); document.querySelectorAll('.links [data-k="src"]').forEach(a => a.style.order = 99);
+  if (D) renderCards();
 }
 
 // ---------- Texte ----------
@@ -808,7 +810,7 @@ function loadScenario() {
   V = defaults(t); q.forEach((v, k) => { if (k in V) V[k] = k === 'debt' ? (v === 'gear' ? 'gear' : 'sculpt') : (isNaN(parseFloat(v)) ? V[k] : parseFloat(v)); });
   tech = t; mode = m; document.querySelectorAll('#techSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === t));
   document.querySelectorAll('#modeSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === m));
-  renderInputs(); calc(); setTimeout(() => $('calculateur').scrollIntoView(), 300); return true;
+  renderInputs(); calc(); show('#c-main'); return true;
 }
 async function exportXlsx() {
   $('calcMsg').textContent = 'Préparation du fichier…';
@@ -827,8 +829,55 @@ async function exportXlsx() {
   } catch (e) { $('calcMsg').textContent = 'L\'export n\'a pas pu se faire. Réessaie dans un instant.'; }
 }
 
+// ---------- Onglets ----------
+const PAGES = {accueil: ['accueil', 'home'], electricite: ['electricite'], taux: ['taux'], gaz: ['gaz'], bess: ['bess'], reglementation: ['reglementation'], calculateur: ['calculateur'], croiser: ['croiser'], methode: ['methode']};
+const PK = {electricite: 'elec', taux: 'taux', gaz: 'fuel', bess: 'bess', reglementation: 'reg', calculateur: 'calc', croiser: 'cross', methode: 'src'};
+let curPage = null;
+const navOrder = () => [...document.querySelectorAll('.links a')].filter(a => !a.hidden).sort((a, b) => (+a.style.order || 0) - (+b.style.order || 0)).map(a => a.getAttribute('href').slice(1));
+const panesOf = sec => [...sec.querySelectorAll('.subnav a')].map(a => a.getAttribute('href').slice(1)).filter(id => $(id) && !$(id).hidden);
+function show(hash) {
+  let id = decodeURIComponent((hash || '').replace(/^#/, '')), page = null, pane = null;
+  if (id.startsWith('calc?')) { page = 'calculateur'; pane = 'c-main'; }
+  else if (id === 'top' || id === 'home') page = 'accueil';
+  else if (PAGES[id]) page = id;
+  else if (id && $(id)) { const sec = $(id).closest('.sec'); if (sec && PAGES[sec.id]) { page = sec.id; pane = id; } }
+  if (!page || ($(page) && $(page).hidden)) page = 'accueil';
+  const changed = page !== curPage; curPage = page;
+  Object.entries(PAGES).forEach(([k, ids]) => ids.forEach(i => $(i) && $(i).classList.toggle('off', k !== page)));
+  document.querySelectorAll('.links a').forEach(a => { const on = a.getAttribute('href') === '#' + page; a.setAttribute('aria-current', on ? 'page' : 'false'); if (on && changed) a.scrollIntoView({inline: 'nearest', block: 'nearest'}); });
+  const sec = $(page), P = sec.classList.contains('sec') ? panesOf(sec) : [];
+  document.querySelectorAll('#' + page + ' .subnav a').forEach(a => { const t = $(a.getAttribute('href').slice(1)); a.hidden = !t || t.hidden; });
+  if (P.length) {
+    const cur = P.includes(pane) ? pane : P.includes(sec.dataset.pane) ? sec.dataset.pane : P[0];
+    sec.dataset.pane = cur;
+    [...sec.querySelectorAll('.subnav a')].forEach(a => { const t = a.getAttribute('href').slice(1); if ($(t)) $(t).classList.toggle('off', t !== cur); a.setAttribute('aria-current', t === cur ? 'page' : 'false'); });
+  }
+  const pg = sec.querySelector('.pager');
+  if (pg) {
+    const i = P.indexOf(sec.dataset.pane), tabs = navOrder(), ti = tabs.indexOf(page), name = h => { const a = document.querySelector(`#${page} .subnav a[href="#${h}"]`) || document.querySelector(`.links a[href="#${h}"]`); return a ? a.textContent : h; };
+    const prev = i > 0 ? P[i - 1] : null, next = i >= 0 && i < P.length - 1 ? P[i + 1] : tabs[ti + 1];
+    pg.innerHTML = (prev ? `<a href="#${prev}">Précédent<br><b>${esc(name(prev))}</b></a>` : '') + (next ? `<a class="nx" href="#${next}">${i < P.length - 1 ? 'Suivant' : 'Rubrique suivante'}<br><b>${esc(name(next))}</b></a>` : '');
+  }
+  if (changed) window.scrollTo({top: 0, behavior: 'instant'});
+  else { const sn = sec.querySelector('.subnav'), lead = sn && sn.previousElementSibling; if (lead) { const y = lead.getBoundingClientRect().bottom + window.scrollY - 52; if (window.scrollY > y) window.scrollTo({top: y, behavior: 'instant'}); } }
+  document.title = (page === 'accueil' ? '' : document.querySelector(`.links a[href="#${page}"]`).textContent + ' · ') + 'Terminal Énergie France';
+}
+function kpiOf(id, i = 0) { const k = document.querySelectorAll('#' + id + ' .kpi')[i]; return k ? [k.querySelector('.l').textContent, k.querySelector('.v').firstChild.textContent, k.querySelector('.v small').textContent] : null; }
+function renderCards() {
+  const K = kpiDefs(), order = navOrder().filter(p => p !== 'accueil');
+  const figs = {electricite: [K.spot[0], K.spot[1], K.spot[2]], taux: kpiOf('finKpis'), gaz: kpiOf('fuelKpis'), bess: kpiOf('bessKpis', 1), calculateur: $('rEq').textContent ? ['TRI actionnaire du scénario en cours', $('rEq').textContent, ''] : null};
+  const desc = {electricite: 'Production par filière, prix spot, prix captés par le solaire et l\'éolien, prix négatifs, comparaison avec les voisins.', taux: 'Courbe des taux, OAT face au Bund et à l\'Italie, inflation, coût d\'une dette projet.', gaz: 'Prix du CO2, coût de production d\'une centrale gaz, marges des centrales, Brent.', bess: 'Écarts de prix dans la journée, revenus d\'arbitrage et de réserve primaire, parc installé.', calculateur: 'TRI, VAN, LCOE et DSCR d\'un parc solaire ou éolien, sous contrat CRE, en PPA ou au prix de marché.', reglementation: 'Textes à retenir, veille automatique du Journal officiel, prix des appels d\'offres CRE, agenda.', croiser: 'Deux séries mensuelles sur un graphique (spot, OAT, Euribor, gaz, CO2) et leur corrélation sur 25 mois.', methode: 'D\'où viennent les chiffres, quand ils sont mis à jour, comment ils sont calculés.'};
+  $('cards').innerHTML = order.map(p => {
+    const sec = $(p), f = figs[p], lead = desc[p] || '', P = sec.querySelector('.subnav') ? panesOf(sec) : [];
+    return `<div class="card"><h3><a href="#${p}">${esc(document.querySelector(`.links a[href="#${p}"]`).textContent)}</a></h3>` + (f ? `<div class="kl src">${esc(f[0])}</div><div class="fig1">${esc(f[1])}<small>${esc(f[2])}</small></div>` : '') + `<p>${esc(lead)}</p>` + (P.length ? `<div class="sub">${P.map(i => `<a href="#${i}">${esc(document.querySelector(`#${p} .subnav a[href="#${i}"]`).textContent)}</a>`).join('')}</div>` : '') + '</div>';
+  }).join('');
+}
+window.addEventListener('beforeprint', () => { document.body.classList.add('printing'); redrawAll(); });
+window.addEventListener('afterprint', () => { document.body.classList.remove('printing'); redrawAll(); });
+
 // ---------- Démarrage ----------
-const ro = new ResizeObserver(() => { drawMix(); drawSpot(); if (D) { drawFin(); drawFuel(); drawBess(); drawAO(); drawCross(); if (V.mw) { drawTorn(); drawCF(model(V, mode)); } drawCap(); drawNeg(); drawProdM(); drawNb(); } });
+function redrawAll() { drawMix(); drawSpot(); if (D) { drawFin(); drawFuel(); drawBess(); drawAO(); drawCross(); if (V.mw) { drawTorn(); drawCF(model(V, mode)); } drawCap(); drawNeg(); drawProdM(); drawNb(); } }
+const ro = new ResizeObserver(() => redrawAll());
 ['mixSvg', 'spotSvg', 'tbSvg', 'revSvg', 'tbnSvg', 'useSvg', 'stepSvg', 'parcSvg', 'aoSvg', 'tornSvg', 'cfSvg', 'co2Svg', 'brentSvg', 'coutSvg', 'mcSvg', 'spreadSvg', 'curveSvg', 'dailySvg', 'souvSvg', 'inflSvg', 'detteSvg', 'creditSvg', 'crossSvg', 'capSvg', 'negSvg', 'prodMSvg', 'nbSvg'].forEach(id => ro.observe($(id)));
 function seg(id, set) { $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; document.querySelectorAll('#' + id + ' button').forEach(x => x.setAttribute('aria-pressed', x === b)); set(b.dataset.v); }); }
 seg('prodSeg', v => { prodView = v; drawMix(); });
@@ -857,7 +906,8 @@ $('modeSeg').addEventListener('click', e => { const b = e.target.closest('button
 $('resetCalc').addEventListener('click', () => { setTech(tech, true); $('calcMsg').textContent = 'Valeurs par défaut rétablies.'; });
 $('xlsBtn').addEventListener('click', exportXlsx);
 $('linkBtn').addEventListener('click', async () => { const u = scenarioLink(); try { await navigator.clipboard.writeText(u); $('calcMsg').textContent = 'Lien copié.'; } catch (e) { $('calcMsg').textContent = u; } });
-window.addEventListener('hashchange', loadScenario);
+window.addEventListener('hashchange', () => { if (!loadScenario()) show(location.hash); });
+show(location.hash);
 
 Promise.all([
   fetch('data/latest.json?t=' + Date.now()).then(r => r.json()),
@@ -875,5 +925,8 @@ Promise.all([
     if (st && st.V && st.V.mw) { tech = st.tech === 'wd' ? 'wd' : 'pv'; mode = ['cr', 'ppa', 'mkt'].includes(st.mode) ? st.mode : 'cr'; V = {...defaults(tech), ...st.V}; document.querySelectorAll('#techSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === tech)); document.querySelectorAll('#modeSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === mode)); renderInputs(); calc(); }
     else setTech('pv', true); }
   renderFin(); renderFuel(); if (D.bess && D.bess.spreads) { renderBess(); initBessCalc(); } else $('bess').hidden = true; drawMix(); drawSpot(); drawFin(); drawFuel(); drawBess(); drawCross(); drawCap(); drawNeg(); drawProdM(); drawNb();
+  if ($('bess').hidden) document.querySelector('.links a[href="#bess"]').hidden = true;
+  $('navStamp').textContent = $('stamp').textContent.split(' · ')[0];
+  renderCards(); show(location.hash);
 }).catch(e => { $('stamp').textContent = 'Les données n\'ont pas pu être chargées. Recharge la page dans un instant.'; console.error(e); });
 }
