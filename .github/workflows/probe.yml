@@ -6,10 +6,13 @@ jobs:
     steps:
       - run: |
           UA="terminal-energie (github.com/Therm26/terminal-energie)"
+          set +e
           echo "== installed_power"
           curl -s -m 60 -A "$UA" "https://api.energy-charts.info/installed_power?country=fr&time_step=yearly&installation_decommission=false" | python3 -c "import sys,json;d=json.load(sys.stdin);print(d.get('time')[-4:]);[print(p['name'],p['data'][-4:]) for p in d['production_types']]"
-          echo "== installed monthly"
-          curl -s -m 60 -A "$UA" "https://api.energy-charts.info/installed_power?country=fr&time_step=monthly&installation_decommission=false" | python3 -c "import sys,json;d=json.load(sys.stdin);print(d.get('time')[-3:]);[print(p['name'],p['data'][-3:]) for p in d['production_types'] if 'att' in p['name'].lower() or 'stor' in p['name'].lower()]"
+          set +e
+          echo "== battery"
+          curl -s -m 60 -A "$UA" "https://api.energy-charts.info/installed_power?country=fr&time_step=yearly&installation_decommission=true" | head -c 300; echo
+          curl -s -m 60 -A "$UA" "https://odre.opendatasoft.com/api/explore/v2.1/catalog/datasets?where=search(%22stockage%22)&limit=10&select=dataset_id" ; echo
           echo "== FCR"
           curl -s -m 60 -A "$UA" -o fcr.xlsx -w "code %{http_code} size %{size_download}\n" "https://www.regelleistung.net/apps/cpp-publisher/api/v1/download/tenders/resultsoverview?date=2026-12-13&exportFormat=xlsx&market=CAPACITY&productTypes=FCR"
           python3 - <<'P'
