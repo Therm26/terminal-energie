@@ -64,15 +64,16 @@ def spreads(price_raw):
     daily = {"dates": keys[-DAYS:]}
     for k in (1, 2, 4):
         daily[f"tb{k}"] = [round(tb(days[d], k), 1) for d in daily["dates"]]
-    daily["arb2"] = [round(arbitrage(days[d], 2), 1) for d in daily["dates"]]
-    daily["arb1"] = [round(arbitrage(days[d], 1), 1) for d in daily["dates"]]
+    for h in (1, 2, 4):
+        daily[f"arb{h}"] = [round(arbitrage(days[d], h), 1) for d in daily["dates"]]
     months = defaultdict(list)
     for d in keys:
         months[d[:7]].append(d)
     mo = {"months": sorted(months)[-25:]}
     for k in (1, 2, 4):
         mo[f"tb{k}"] = [round(sum(tb(days[d], k) for d in months[m]) / len(months[m]), 1) for m in mo["months"]]
-    mo["arb2"] = [round(sum(arbitrage(days[d], 2) for d in months[m]), 0) for m in mo["months"]]
+    for h in (1, 2, 4):
+        mo[f"arb{h}"] = [round(sum(arbitrage(days[d], h) for d in months[m]), 0) for m in mo["months"]]
     mo["days"] = [len(months[m]) for m in mo["months"]]
     return {"daily": daily, "monthly": mo}
 

@@ -11,10 +11,10 @@ const store = {get(k) { try { return localStorage.getItem(k); } catch (e) { retu
 const SRC = [['Nucléaire','#e4a800',2],['Hydraulique','#2772b2',5],['Solaire','#f27406',4],['Gaz','#e8221f',6],['Éolien','#74cdb9',3],['Bioénergies','#166a57',8],['Charbon, fioul','#8a5a44',7]];
 
 const PROFILES = {
-  invest: {name: 'Investisseur infrastructure', kpis: ['spot','spot30','capsol','oat','spread','e3m'], order: ['elec','taux','fuel','calc','cross','reg']},
-  bank:   {name: 'Banquier project finance', kpis: ['e3m','dfr','oat','spread','estr','spot30'], order: ['taux','calc','elec','fuel','cross','reg']},
-  dev:    {name: 'Développeur renouvelable', kpis: ['spot','tomorrow','capsol','neg','e3m','oat'], order: ['elec','reg','calc','taux','fuel','cross']},
-  buyer:  {name: "Acheteur d'énergie", kpis: ['spot','tomorrow','spot30','peak','conso','co2'], order: ['elec','fuel','cross','taux','reg','calc']}
+  invest: {name: 'Investisseur infrastructure', kpis: ['spot','spot30','capsol','oat','spread','e3m'], order: ['elec','taux','fuel','bess','calc','cross','reg']},
+  bank:   {name: 'Banquier project finance', kpis: ['e3m','dfr','oat','spread','estr','spot30'], order: ['taux','calc','elec','fuel','bess','cross','reg']},
+  dev:    {name: 'Développeur renouvelable', kpis: ['spot','tomorrow','capsol','neg','e3m','oat'], order: ['elec','reg','calc','taux','fuel','bess','cross']},
+  buyer:  {name: "Acheteur d'énergie", kpis: ['spot','tomorrow','spot30','peak','conso','co2'], order: ['elec','fuel','bess','cross','taux','reg','calc']}
 };
 
 let D, R, profile = store.get('te-profile') || 'invest';
@@ -516,6 +516,99 @@ function drawAO() {
   svg.innerHTML = g;
 }
 
+// ---------- Batteries ----------
+const BS = () => D.bess || null;
+let revView = 'd';
+const sum = a => a.reduce((x, y) => x + (y || 0), 0);
+function fcrDaily() { const f = (BS() || {}).fcr || {}; return Object.entries(f).map(([d, v]) => [d, sum(v)]).sort((a, b) => a[0] < b[0] ? -1 : 1); }
+function bessStats() {
+  const b = BS(), sp = b.spreads, d = sp.daily, n = d.dates.length - 1;
+  const last365 = i => i > n - 365, arbYear = h => sum(d['arb' + h].filter((v, i) => last365(i)));
+  const F = fcrDaily(), F30 = F.slice(-30), F365 = F.slice(-365);
+  const fcrAvg = F365.length ? sum(F365.map(x => x[1])) / F365.length : null;
+  const tb30 = d.tb2.slice(-30), tb30p = d.tb2.slice(-395, -365);
+  return {b, sp, d, n, arbYear, F, fcrAvg, fcr30: F30.length ? sum(F30.map(x => x[1])) / F30.length : null, fcrDays: F365.length,
+    tb30: sum(tb30) / tb30.length, tb30p: tb30p.length ? sum(tb30p) / tb30p.length : null, days365: Math.min(365, n + 1)};
+}
+function renderBess() {
+  const b = BS(); $('bess').hidden = !b || !b.spreads; if ($('bess').hidden) return;
+  const S = bessStats(), d = S.d, n = S.n, p = b.parc, u = b.usage;
+  const arb2 = S.arbYear(2) * 365 / S.days365, maxDis = u && u.bat_dis.length ? Math.max(...u.bat_dis) : null;
+  const K = [
+    ['TB2 du ' + frDate(d.dates[n]).slice(0, 5), f0(d.tb2[n]), '€/MWh', 'écart 2 h chères / 2 h creuses', 'mut'],
+    ['TB2 moyen sur 30 jours', f0(S.tb30), '€/MWh', S.tb30p ? 'contre ' + f0(S.tb30p) + ' € un an plus tôt' : '', S.tb30p && S.tb30 > S.tb30p ? 'up' : 'mut'],
+    ['Arbitrage théorique 2 h, 12 mois', f0(arb2 / 1000), 'k€/MW', 'plafond, prévision parfaite', 'mut'],
+    ['FCR France, ' + (S.fcrDays >= 330 ? '12 mois' : S.fcrDays + ' derniers jours'), S.fcrAvg == null ? 'n.d.' : f0(S.fcrAvg * 365 / 1000), 'k€/MW/an', S.fcr30 == null ? '' : f0(S.fcr30) + ' €/MW/jour sur 30 jours', 'mut'],
+    ['Batteries raccordées', p ? f0(p.bat_mw) : 'n.d.', 'MW', p ? 'registre national ODRE' : '', 'mut'],
+    ['Décharge max sur 7 jours', maxDis == null ? 'n.d.' : f0(maxDis), 'MW', 'RTE éCO2mix', 'mut']
+  ];
+  $('bessKpis').innerHTML = K.map(k => `<div class="kpi"><div class="l">${esc(k[0])}</div><div class="v num">${esc(k[1])}<small>${esc(k[2])}</small></div><div class="d ${k[4]}">${esc(k[3])}</div></div>`).join('');
+  $('bessLead').textContent = `Une batterie gagne de l'argent en achetant l'électricité aux heures creuses pour la revendre aux heures chères, ou en réservant sa puissance au réseau (réserve primaire FCR). Sur les 12 derniers mois, une batterie de 1 MW / 2 MWh aurait pu gagner au plus ${f0(arb2 / 1000)} k€ par MW en arbitrage parfait` + (S.fcrAvg != null ? `, contre environ ${f0(S.fcrAvg * 365 / 1000)} k€ par MW en FCR.` : '.');
+  const M = S.sp.monthly, k = M.months.length - 1;
+  const best = M.months[M.tb2.indexOf(Math.max(...M.tb2))];
+  $('tbLead').textContent = `En ${moisLong(M.months[k])}, l'écart moyen entre les 2 heures les plus chères et les 2 moins chères de la journée est de ${f0(M.tb2[k])} €/MWh (${f0(M.tb4[k])} € sur 4 heures). Le mois le plus favorable de la période est ${moisLong(best)}, avec ${f0(Math.max(...M.tb2))} €/MWh. Les spreads montent avec les prix négatifs du midi et les pointes du soir.`;
+  $('tbLeg').innerHTML = [['TB1', '#e8221f'], ['TB2', 'var(--ink)'], ['TB4', '#2772b2']].map(x => `<span><i style="background:${x[1]}"></i>${x[0]}</span>`).join('');
+  $('revLeg').innerHTML = [['Arbitrage théorique 2 h', '#f27406'], ['FCR (6 blocs de 4 h)', '#2f9c86']].map(x => `<span><i style="background:${x[1]}"></i>${x[0]}</span>`).join('');
+  const F90 = S.F.slice(-90), A90 = d.arb2.slice(-90);
+  $('revLead').textContent = `Sur 90 jours, l'arbitrage théorique rapporte en moyenne ${f0(sum(A90) / A90.length)} € par MW et par jour` + (F90.length ? `, la réserve primaire ${f0(sum(F90.map(x => x[1])) / F90.length)} €.` : '.') + ' Les deux ne se cumulent pas sur la même puissance : un opérateur répartit sa batterie entre les marchés selon les prix.';
+  const nb = D.elec && D.elec.neighbours;
+  if (nb && nb.tb2) {
+    const j = nb.months.length - 1, rows = nb.zones.map(z => ({...z, v: nb.tb2[z.id][j]})).filter(r => r.v != null).sort((a, b) => b.v - a.v);
+    $('tbnLead').textContent = `En ${moisLong(nb.months[j])}, le TB2 le plus élevé est en ${rows[0].name} (${f0(rows[0].v)} €/MWh) ; la France est ${rows.findIndex(r => r.id === 'FR') + 1}e sur ${rows.length} avec ${f0(nb.tb2.FR[j])} €. Plus le spread est large, plus l'arbitrage rapporte.`;
+    $('tbnLeg').innerHTML = nb.zones.map(z => `<span><i style="background:${NBC[z.id]}"></i>${esc(z.name)}</span>`).join('');
+  } else $('b-voisins').hidden = true;
+  if (u && u.t.length) {
+    const ch = Math.min(...u.bat_ch), st = Math.max(...u.step_turb);
+    $('useLead').textContent = `Sur 7 jours, les batteries ont déchargé jusqu'à ${f0(maxDis)} MW et chargé jusqu'à ${f0(-ch)} MW` + (p ? `, pour ${f0(p.bat_mw)} MW raccordés.` : '.') + ` Les STEP, beaucoup plus grandes, ont turbiné jusqu'à ${f1(st / 1000)} GW` + (p && p.step_mw ? ` (${f1(p.step_mw / 1000)} GW installés).` : '.');
+    $('useLeg').innerHTML = [['Décharge batteries', '#2f9c86'], ['Charge batteries', '#e8221f'], ['Prix spot (axe droit)', '#7a1fa2']].map(x => `<span><i style="background:${x[1]}"></i>${x[0]}</span>`).join('');
+    $('stepLeg').innerHTML = [['Turbinage STEP', '#2772b2'], ['Pompage STEP', '#e4a800']].map(x => `<span><i style="background:${x[1]}"></i>${x[0]}</span>`).join('');
+  } else $('b-usage').hidden = true;
+}
+function drawBess() {
+  const b = BS(); if (!b || !b.spreads) return;
+  const M = b.spreads.monthly;
+  drawLines($('tbSvg'), M.months, [{data: M.tb4, color: '#2772b2'}, {data: M.tb1, color: '#e8221f'}, {data: M.tb2, color: 'var(--ink)', w: 2.5}], {unitL: ' €'});
+  const F = Object.fromEntries(fcrDaily());
+  if (revView === 'd') {
+    const d = b.spreads.daily, ds = d.dates.slice(-90);
+    drawLines($('revSvg'), ds, [{data: d.arb2.slice(-90), color: '#f27406', w: 2}, {data: ds.map(x => F[x] ?? null), color: '#2f9c86', w: 2.5}], {unitL: ' €', zero: true, noLast: true, xfmt: x => frDate(x).slice(0, 5), tick: (i, W) => i % (W < 520 ? 30 : 15) === 0});
+    $('revTitle').textContent = 'Revenu par MW et par jour : arbitrage théorique et réserve primaire (FCR), en €';
+  } else {
+    const fm = {}; Object.entries(F).forEach(([d, v]) => { (fm[d.slice(0, 7)] = fm[d.slice(0, 7)] || []).push(v); });
+    const ms = M.months, full = m => fm[m] && fm[m].length >= 25;
+    drawLines($('revSvg'), ms, [{data: M.arb2.map(v => v / 1000), color: '#f27406', w: 2}, {data: ms.map(m => full(m) ? sum(fm[m]) / 1000 : null), color: '#2f9c86', w: 2.5}], {unitL: ' k€', zero: true, noLast: true});
+    $('revTitle').textContent = 'Revenu par MW et par mois : arbitrage théorique et réserve primaire (FCR), en k€';
+  }
+  const nb = D.elec && D.elec.neighbours;
+  if (nb && nb.tb2) drawLines($('tbnSvg'), nb.months, nb.zones.map(z => ({data: nb.tb2[z.id], color: NBC[z.id], w: z.id === 'FR' ? 3 : 1.6})), {unitL: ' €', noLast: true});
+  const u = b.usage;
+  if (u && u.t.length) {
+    const days = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'], tick = (i, W) => u.t[i].endsWith('T12'), xf = x => days[new Date(x.slice(0, 10) + 'T12:00').getDay()] + ' ' + x.slice(8, 10);
+    const w = D.elec && D.elec.week, pmap = w ? Object.fromEntries(w.t.map((t, i) => [t, w.price[i]])) : {};
+    drawLines($('useSvg'), u.t, [{data: u.bat_ch, color: '#e8221f'}, {data: u.bat_dis, color: '#2f9c86', w: 2}, {data: u.t.map(t => pmap[t] ?? null), color: '#7a1fa2', right: true}], {right: true, unitL: '', unitR: ' €', zero: true, tick, xfmt: xf});
+    drawLines($('stepSvg'), u.t, [{data: u.step_pump, color: '#e4a800'}, {data: u.step_turb, color: '#2772b2', w: 2}], {unitL: '', zero: true, noLast: true, tick, xfmt: xf});
+  }
+}
+const BDEF = {mw: 10, h: 2, capex: 300, opex: 10, real: 70, fcr: 30, deg: 2};
+const BFIELDS = [['mw', 'Puissance (MW)', 1], ['h', 'Durée (1, 2 ou 4 h)', 1], ['capex', 'CAPEX (€/kWh)', 10], ['opex', 'OPEX (€/kW/an)', 1], ['real', 'Taux de réalisation de l\'arbitrage (%)', 5], ['fcr', 'Part de la puissance en FCR (%)', 5], ['deg', 'Baisse annuelle des revenus (%)', 0.5]];
+let BV = {...BDEF};
+function bessCalc() {
+  BFIELDS.forEach(([k]) => { const v = parseFloat($('b-' + k).value); if (!isNaN(v)) BV[k] = v; });
+  const S = bessStats(), h = BV.h >= 3 ? 4 : BV.h >= 2 ? 2 : 1;
+  const arb = S.arbYear(h) * 365 / S.days365 * BV.real / 100, fcr = (S.fcrAvg || 0) * 365;
+  const perMW = arb * (1 - BV.fcr / 100) + fcr * BV.fcr / 100, opex = BV.opex * 1000, net = perMW - opex;
+  const capex = BV.capex * 1000 * h * BV.mw, tot = perMW * BV.mw;
+  const cf = [-capex]; for (let t = 1; t <= 15; t++) cf.push((perMW * Math.pow(1 - BV.deg / 100, t - 1) - opex) * BV.mw);
+  $('bRev').textContent = f0(perMW / 1000) + ' k€/MW'; $('bTot').textContent = meur(tot); $('bCapex').textContent = meur(capex);
+  $('bPay').textContent = net > 0 ? f1(capex / (net * BV.mw)) + ' ans' : 'jamais'; $('bIrr').textContent = pc(irr(cf));
+  $('bArb').textContent = f0(arb * (1 - BV.fcr / 100) / 1000) + ' k€/MW'; $('bFcr').textContent = f0(fcr * BV.fcr / 100 / 1000) + ' k€/MW';
+  $('bNote').textContent = `Batterie de ${f0(BV.mw)} MW / ${f0(BV.mw * h)} MWh. Arbitrage ${h} h des 12 derniers mois : ${f0(S.arbYear(h) * 365 / S.days365 / 1000)} k€/MW en théorie, ${f0(arb / 1000)} k€ à ${f0(BV.real)} % de réalisation. FCR : ${S.fcrAvg == null ? 'pas encore de données' : f0(fcr / 1000) + ' k€/MW/an au prix moyen ' + (S.fcrDays >= 330 ? 'des 12 derniers mois' : 'des ' + S.fcrDays + ' derniers jours disponibles')}. TRI avant impôt et sans dette, sur 15 ans.`;
+}
+function initBessCalc() {
+  $('bInputs').innerHTML = BFIELDS.map(([k, l, st]) => `<div><label for="b-${k}">${l}</label><input id="b-${k}" type="number" inputmode="decimal" step="${st}" value="${BV[k]}"></div>`).join('');
+  $('bInputs').addEventListener('input', bessCalc); bessCalc();
+}
+
 // ---------- Croiser ----------
 function crossSeries() {
   const m = D.rates.monthly, sp = Object.fromEntries(D.spot.monthly);
@@ -730,13 +823,14 @@ async function exportXlsx() {
 }
 
 // ---------- Démarrage ----------
-const ro = new ResizeObserver(() => { drawMix(); drawSpot(); if (D) { drawFin(); drawFuel(); drawAO(); drawCross(); if (V.mw) { drawTorn(); drawCF(model(V, mode)); } drawCap(); drawNeg(); drawProdM(); drawNb(); } });
-['mixSvg', 'spotSvg', 'aoSvg', 'tornSvg', 'cfSvg', 'co2Svg', 'brentSvg', 'coutSvg', 'mcSvg', 'spreadSvg', 'curveSvg', 'dailySvg', 'souvSvg', 'inflSvg', 'detteSvg', 'creditSvg', 'crossSvg', 'capSvg', 'negSvg', 'prodMSvg', 'nbSvg'].forEach(id => ro.observe($(id)));
+const ro = new ResizeObserver(() => { drawMix(); drawSpot(); if (D) { drawFin(); drawFuel(); drawBess(); drawAO(); drawCross(); if (V.mw) { drawTorn(); drawCF(model(V, mode)); } drawCap(); drawNeg(); drawProdM(); drawNb(); } });
+['mixSvg', 'spotSvg', 'tbSvg', 'revSvg', 'tbnSvg', 'useSvg', 'stepSvg', 'aoSvg', 'tornSvg', 'cfSvg', 'co2Svg', 'brentSvg', 'coutSvg', 'mcSvg', 'spreadSvg', 'curveSvg', 'dailySvg', 'souvSvg', 'inflSvg', 'detteSvg', 'creditSvg', 'crossSvg', 'capSvg', 'negSvg', 'prodMSvg', 'nbSvg'].forEach(id => ro.observe($(id)));
 function seg(id, set) { $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; document.querySelectorAll('#' + id + ' button').forEach(x => x.setAttribute('aria-pressed', x === b)); set(b.dataset.v); }); }
 seg('prodSeg', v => { prodView = v; drawMix(); });
 seg('capSeg', v => { capView = v; drawCap(); });
 seg('nbSeg', v => { nbView = v; drawNb(); });
 seg('curveSeg', v => { curveView = v; drawFin(); });
+seg('revSeg', v => { revView = v; drawBess(); });
 $('csvBtn').addEventListener('click', downloadCsv);
 
 $('profile').value = profile;
@@ -775,6 +869,6 @@ Promise.all([
   if (!loadScenario()) { let st = null; try { st = JSON.parse(store.get('te-calc') || 'null'); } catch (e) {}
     if (st && st.V && st.V.mw) { tech = st.tech === 'wd' ? 'wd' : 'pv'; mode = ['cr', 'ppa', 'mkt'].includes(st.mode) ? st.mode : 'cr'; V = {...defaults(tech), ...st.V}; document.querySelectorAll('#techSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === tech)); document.querySelectorAll('#modeSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === mode)); renderInputs(); calc(); }
     else setTech('pv', true); }
-  renderFin(); renderFuel(); drawMix(); drawSpot(); drawFin(); drawFuel(); drawCross(); drawCap(); drawNeg(); drawProdM(); drawNb();
+  renderFin(); renderFuel(); if (D.bess && D.bess.spreads) { renderBess(); initBessCalc(); } else $('bess').hidden = true; drawMix(); drawSpot(); drawFin(); drawFuel(); drawBess(); drawCross(); drawCap(); drawNeg(); drawProdM(); drawNb();
 }).catch(e => { $('stamp').textContent = 'Les données n\'ont pas pu être chargées. Recharge la page dans un instant.'; console.error(e); });
 }

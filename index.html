@@ -18,7 +18,7 @@
 <div class="wrap navin">
 <a class="brand" href="#top">Terminal Énergie</a>
 <div class="links scroll">
-<a href="#electricite">Électricité</a><a href="#taux">Taux</a><a href="#gaz">Gaz et CO2</a><a href="#croiser">Croiser</a><a href="#reglementation">Textes et AO</a><a href="#calculateur">Calculateur</a><a href="#methode">Sources</a>
+<a href="#electricite">Électricité</a><a href="#taux">Taux</a><a href="#gaz">Gaz et CO2</a><a href="#bess">Batteries</a><a href="#croiser">Croiser</a><a href="#reglementation">Textes et AO</a><a href="#calculateur">Calculateur</a><a href="#methode">Sources</a>
 </div>
 </div>
 </nav>
@@ -248,6 +248,74 @@
 <h3>Tableau mensuel sur 13 mois</h3>
 <div class="scroll"><table class="mtab"><thead><tr><th>Mois</th><th class="n">Gaz TTF</th><th class="n">CO2</th><th class="n">Coût gaz</th><th class="n">Coût charbon</th><th class="n">Spot base</th><th class="n">Marge gaz base</th><th class="n">Marge gaz pointe</th><th class="n">Marge charbon</th></tr></thead><tbody id="gTab"></tbody></table></div>
 <div class="src">Gaz en €/MWh de gaz, CO2 en €/t, coûts et marges en €/MWh d'électricité. Case vide : donnée pas encore publiée.</div>
+</div>
+</div>
+</section>
+
+<section class="band sec" id="bess" data-k="bess">
+<div class="wrap">
+<h2>Batteries (BESS) : spreads, arbitrage et réserve primaire</h2>
+<p class="lead" id="bessLead"></p>
+<div class="subnav scroll" aria-label="Rubriques batteries">
+<a href="#b-spread">Spreads de prix</a><a href="#b-rev">Revenus par MW</a><a href="#b-voisins">France et voisins</a><a href="#b-usage">Usage du parc</a><a href="#b-calc">Revenu indicatif</a>
+</div>
+<div class="kpis inner" id="bessKpis"></div>
+
+<div class="block" id="b-spread">
+<h3>Écart entre les heures les plus chères et les moins chères (TB1, TB2, TB4), moyenne mensuelle en €/MWh</h3>
+<p class="lead" id="tbLead"></p>
+<div class="fig"><svg id="tbSvg" role="img" aria-label="Spreads TB1 TB2 TB4"></svg></div>
+<div class="legend" id="tbLeg"></div>
+<div class="src">TB2 : chaque jour, prix moyen des 2 heures les plus chères moins prix moyen des 2 heures les moins chères. Calcul sur les prix horaires EPEX SPOT France (Energy-Charts).</div>
+</div>
+
+<div class="block" id="b-rev">
+<div class="headrow"><h3 id="revTitle">Revenu par MW et par jour : arbitrage théorique et réserve primaire (FCR), en €</h3>
+<div class="seg" role="group" aria-label="Période" id="revSeg"><button data-v="d" aria-pressed="true">90 jours</button><button data-v="m" aria-pressed="false">Par mois</button></div></div>
+<p class="lead" id="revLead"></p>
+<div class="fig"><svg id="revSvg" role="img" aria-label="Revenus arbitrage et FCR"></svg></div>
+<div class="legend" id="revLeg"></div>
+<div class="src">Arbitrage : batterie 1 MW / 2 MWh, un cycle par jour sur les 2 heures les plus chères et les 2 moins chères, rendement aller-retour 88 %, prévision parfaite. C'est un plafond : une batterie réelle en capte souvent 60 à 80 %. FCR : prix de règlement français des six blocs de 4 heures (regelleistung.net), pour 1 MW engagé toute la journée.</div>
+</div>
+
+<div class="block" id="b-voisins">
+<h3>TB2 de la France et de ses voisins, moyenne mensuelle en €/MWh</h3>
+<p class="lead" id="tbnLead"></p>
+<div class="fig sm"><svg id="tbnSvg" role="img" aria-label="TB2 par pays"></svg></div>
+<div class="legend" id="tbnLeg"></div>
+</div>
+
+<div class="block" id="b-usage">
+<h3>Ce que font les batteries et les STEP sur 7 jours, en MW</h3>
+<p class="lead" id="useLead"></p>
+<div class="grid2">
+<div><div class="fig sm"><svg id="useSvg" role="img" aria-label="Charge et décharge des batteries"></svg></div><div class="legend" id="useLeg"></div></div>
+<div><div class="fig sm"><svg id="stepSvg" role="img" aria-label="Pompage et turbinage des STEP"></svg></div><div class="legend" id="stepLeg"></div></div>
+</div>
+<div class="src">Source : RTE éCO2mix temps réel (ODRE), pas horaire. Charge en négatif, décharge en positif. Puissance installée : registre national des installations de production et de stockage (ODRE).</div>
+</div>
+
+<div class="block" id="b-calc">
+<h3>Revenu indicatif d'une batterie sur les 12 derniers mois</h3>
+<div class="calc">
+<div>
+<div class="inputs" id="bInputs"></div>
+<p class="note">Revenus des 12 derniers mois : arbitrage théorique pour la durée choisie (1 h ou 2 h) multiplié par le taux de réalisation, et FCR pour la part de puissance engagée en réserve. CAPEX et OPEX sont des hypothèses à remplacer par un devis. Le modèle ne compte ni le mécanisme de capacité, ni l'aFRR, ni les coûts de réseau (TURPE) : c'est un ordre de grandeur, pas un plan d'affaires.</p>
+</div>
+<div class="result" aria-live="polite">
+<div class="rl">Revenu annuel par MW</div>
+<div class="big num" id="bRev"></div>
+<div class="rgrid">
+<div><div class="l">Revenu total</div><div class="v num" id="bTot"></div></div>
+<div><div class="l">CAPEX</div><div class="v num" id="bCapex"></div></div>
+<div><div class="l">Retour sur CAPEX</div><div class="v num" id="bPay"></div></div>
+<div><div class="l">TRI projet sur 15 ans</div><div class="v num" id="bIrr"></div></div>
+<div><div class="l">dont arbitrage</div><div class="v num" id="bArb"></div></div>
+<div><div class="l">dont FCR</div><div class="v num" id="bFcr"></div></div>
+</div>
+<p class="rnote" id="bNote"></p>
+</div>
+</div>
 </div>
 </div>
 </section>
