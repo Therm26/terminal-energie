@@ -20,7 +20,7 @@
 <div class="wrap navin">
 <a class="brand" href="#accueil">Terminal Énergie</a>
 <div class="links scroll">
-<a href="#accueil" data-k="home">Accueil</a><a href="#electricite" data-k="elec">Électricité</a><a href="#taux" data-k="taux">Taux</a><a href="#gaz" data-k="fuel">Gaz et CO2</a><a href="#bess" data-k="bess">Batteries</a><a href="#reglementation" data-k="reg">Textes et AO</a><a href="#calculateur" data-k="calc">Calculateur</a><a href="#croiser" data-k="cross">Croiser</a><a href="#methode" data-k="src">Sources</a>
+<a href="#accueil" data-k="home">Accueil</a><a href="#electricite" data-k="elec">Électricité</a><a href="#taux" data-k="taux">Taux</a><a href="#gaz" data-k="fuel">Gaz et CO2</a><a href="#bess" data-k="bess">Batteries</a><a href="#reglementation" data-k="reg">Textes et AO</a><a href="#calculateur" data-k="calc">Calculateur</a><a href="#croiser" data-k="cross">Croiser</a><a href="#methode" data-k="src">Lexique</a>
 </div>
 <span class="navstamp" id="navStamp"></span>
 </div>
@@ -28,19 +28,9 @@
 
 <header class="band top" id="accueil">
 <div class="wrap">
-<div class="printonly studyhead">Étude Terminal Énergie France · <span id="studyDate"></span> · profil <span id="studyProfile"></span></div>
 <h1 id="headline">Les chiffres qui font le prix d'un projet d'énergie en France</h1>
-<p>Production RTE, prix spot, taux BCE et OAT, textes et appels d'offres : les données publiques, réunies sur un écran et mises à jour chaque jour. Gratuit, sans compte.</p>
-<div class="tools">
-<label class="inline" for="profile">Ton métier</label>
-<select id="profile">
-<option value="invest">Investisseur infrastructure</option>
-<option value="bank">Banquier project finance</option>
-<option value="dev">Développeur renouvelable</option>
-<option value="buyer">Acheteur d'énergie</option>
-</select>
-<button id="pdfBtn" class="ghost">Exporter l'étude en PDF</button>
-</div>
+<p>Production RTE, prix spot, taux BCE et OAT, textes et appels d'offres : les données publiques, réunies sur un écran et mises à jour deux fois par jour. Gratuit, sans compte. Un mot ne te parle pas ? Il est expliqué dans le <a href="#lexique">lexique</a>.</p>
+
 <div class="stamp" id="stamp">Chargement des données…</div>
 <div class="kpis" id="kpis"></div>
 </div>
@@ -48,7 +38,7 @@
 <section class="band home" id="home" aria-label="Rubriques du terminal">
 <div class="wrap">
 <h2>Choisis une rubrique</h2>
-<p class="lead">Chaque rubrique tient sur un écran : un résumé, les chiffres clés, puis un graphique à la fois. Les onglets en haut te ramènent ici.</p>
+<p class="lead">Chaque rubrique s'ouvre sur un résumé et ses chiffres clés. Deux sortes de boutons : les onglets arrondis changent de thème, les petits boutons gris changent seulement l'affichage d'un graphique (période, unité). Sous chaque graphique, un encadré « En clair » explique comment le lire.</p>
 <div class="cards" id="cards"></div>
 </div>
 </section>
@@ -60,7 +50,7 @@
 <h2>Marché électricité</h2>
 <p class="lead" id="mixLead"></p>
 <div class="subnav scroll" aria-label="Rubriques électricité">
-<a href="#e-prod">Production</a><a href="#e-spot">Prix spot</a><a href="#e-mois">Le mois en cours</a><a href="#e-capture">Prix captés</a><a href="#e-neg">Prix négatifs</a><a href="#e-voisins">Voisins</a><a href="#e-annee">Production sur 12 mois</a><a href="#e-table">Tableau mensuel</a>
+<a href="#e-prod" data-panes="e-prod e-spot">Aujourd'hui</a><a href="#e-mois" data-panes="e-mois e-annee e-table">Mois par mois</a><a href="#e-capture" data-panes="e-capture e-neg">Solaire et éolien</a><a href="#e-voisins" data-panes="e-voisins">Europe</a>
 </div>
 
 <div class="grid2" id="e-prod">
@@ -95,7 +85,7 @@
 
 <div class="block" id="e-capture">
 <div class="headrow"><h3 id="capTitle">Prix captés par le solaire et l'éolien, en €/MWh</h3>
-<div class="seg" role="group" aria-label="Unité" id="capSeg"><button data-v="eur" aria-pressed="true">€/MWh</button><button data-v="pct" aria-pressed="false">Taux de capture</button></div></div>
+<div class="seg" role="group" aria-label="Unité" id="capSeg"><button data-v="eur" aria-pressed="true">En €/MWh</button><button data-v="pct" aria-pressed="false">En % du prix moyen</button></div></div>
 <p class="lead" id="capLead"></p>
 <div class="fig"><svg id="capSvg" role="img" aria-label="Prix captés mensuels"></svg></div>
 <div class="legend" id="capLeg"></div>
@@ -144,13 +134,13 @@
 <h2>Taux et coût de la dette</h2>
 <p class="lead" id="rateLead"></p>
 <div class="subnav scroll" aria-label="Rubriques taux">
-<a href="#t-courbe">Courbe des taux</a><a href="#t-jour">Taux au jour le jour</a><a href="#t-souv">Taux souverains</a><a href="#t-infl">Inflation et taux réel</a><a href="#t-dette">Dette projet</a><a href="#t-credit">Crédit aux entreprises</a><a href="#t-table">Taux du jour</a>
+<a href="#t-courbe" data-panes="t-courbe t-jour t-table">Courbe et BCE</a><a href="#t-souv" data-panes="t-souv">Par pays</a><a href="#t-infl" data-panes="t-infl">Inflation</a><a href="#t-dette" data-panes="t-dette t-credit">Coût de la dette</a>
 </div>
 <div class="kpis inner" id="finKpis"></div>
 
 <div class="block" id="t-courbe">
 <div class="headrow"><h3 id="curveTitle">Courbe des taux souverains de la zone euro, en %</h3>
-<div class="seg" role="group" aria-label="Notation" id="curveSeg"><button data-v="all" aria-pressed="true">Tous émetteurs</button><button data-v="aaa" aria-pressed="false">Notés AAA</button></div></div>
+<div class="seg" role="group" aria-label="Notation" id="curveSeg"><button data-v="all" aria-pressed="true">Tous les États</button><button data-v="aaa" aria-pressed="false">États notés AAA</button></div></div>
 <p class="lead" id="curveLead"></p>
 <div class="fig"><svg id="curveSvg" role="img" aria-label="Courbe des taux par maturité"></svg></div>
 <div class="legend" id="curveLeg"></div>
@@ -213,7 +203,7 @@
 <h2>Gaz, CO2 et centrales thermiques</h2>
 <p class="lead" id="fuelLead"></p>
 <div class="subnav scroll" aria-label="Rubriques gaz et carbone">
-<a href="#g-co2">Prix du CO2</a><a href="#g-cout">Coût d'une centrale gaz</a><a href="#g-spot">Spot et coûts marginaux</a><a href="#g-spread">Marges des centrales</a><a href="#g-brent">Pétrole</a><a href="#g-table">Tableau mensuel</a>
+<a href="#g-cout" data-panes="g-cout g-spot g-spread">Centrale gaz</a><a href="#g-co2" data-panes="g-co2 g-brent">CO2 et pétrole</a><a href="#g-table" data-panes="g-table">Tableau</a>
 </div>
 <div class="kpis inner" id="fuelKpis"></div>
 
@@ -270,7 +260,7 @@
 <h2>Batteries (BESS) : spreads, arbitrage et réserve primaire</h2>
 <p class="lead" id="bessLead"></p>
 <div class="subnav scroll" aria-label="Rubriques batteries">
-<a href="#b-spread">Spreads de prix</a><a href="#b-rev">Revenus par MW</a><a href="#b-voisins">France et voisins</a><a href="#b-usage">Usage du parc</a><a href="#b-calc">Revenu indicatif</a>
+<a href="#b-spread" data-panes="b-spread b-voisins">Écarts de prix</a><a href="#b-rev" data-panes="b-rev b-calc">Revenus</a><a href="#b-usage" data-panes="b-usage">Parc et usage</a>
 </div>
 <div class="kpis inner" id="bessKpis"></div>
 
@@ -355,7 +345,7 @@
 <h2>Textes, Journal officiel et appels d'offres</h2>
 <p class="lead">Ce qui change les règles et les revenus des projets : les textes à retenir, la veille automatique du Journal officiel, les résultats des appels d'offres CRE et l'agenda.</p>
 <div class="subnav scroll" aria-label="Rubriques textes">
-<a href="#r-retenir">À retenir</a><a href="#r-jo">Journal officiel</a><a href="#r-ao">Appels d'offres</a><a href="#r-agenda">Agenda</a>
+<a href="#r-retenir" data-panes="r-retenir r-agenda">À retenir</a><a href="#r-jo" data-panes="r-jo">Journal officiel</a><a href="#r-ao" data-panes="r-ao">Appels d'offres</a>
 </div>
 
 <div id="r-retenir">
@@ -385,8 +375,8 @@
 </div>
 
 <div class="block" id="r-agenda">
-<div class="headrow"><h3>Agenda des prochaines publications</h3><button id="icsAll" class="ghost small">Tout ajouter à mon calendrier</button></div>
-<table class="stack"><thead><tr><th>Date</th><th>Événement</th><th>Pourquoi le suivre</th><th class="cal">Calendrier</th></tr></thead><tbody id="agTab"></tbody></table>
+<h3>Agenda des prochaines publications</h3>
+<table class="stack"><thead><tr><th>Date</th><th>Événement</th><th>Pourquoi le suivre</th></tr></thead><tbody id="agTab"></tbody></table>
 <div class="src" id="regMaj"></div>
 </div>
 <nav class="pager" aria-label="Rubrique suivante"></nav>
@@ -398,12 +388,13 @@
 <h2>Calculateur de projet : solaire ou éolien, contrat CRE, PPA ou marché</h2>
 <p class="lead">Un modèle annuel sur toute la durée de vie du parc : revenus, OPEX et IFER, impôt sur les sociétés avec amortissement et report des pertes, dette à annuités constantes ou sculptée sur un DSCR cible. Change un paramètre, tout se recalcule.</p>
 <div class="subnav scroll" aria-label="Rubriques calculateur">
-<a href="#c-main">Hypothèses et résultats</a><a href="#c-sens">Sensibilités</a><a href="#c-flux">Flux année par année</a>
+<a href="#c-main" data-panes="c-main">Hypothèses et résultats</a><a href="#c-sens" data-panes="c-sens">Sensibilités</a><a href="#c-flux" data-panes="c-flux">Flux année par année</a>
 </div>
 <div class="calc" id="c-main">
 <div>
 <div class="seg" role="group" aria-label="Technologie" id="techSeg"><button data-v="pv" aria-pressed="true">Solaire au sol</button><button data-v="wd" aria-pressed="false">Éolien terrestre</button></div>
 <div class="seg" role="group" aria-label="Mode de vente" id="modeSeg"><button data-v="cr" aria-pressed="true">Complément CRE</button><button data-v="ppa" aria-pressed="false">PPA</button><button data-v="mkt" aria-pressed="false">Marché</button></div>
+<p class="note modehelp" id="modeHelp"></p>
 <div id="inputs"></div>
 <p class="note" id="calcNote"></p>
 <div class="tablebar"><button class="ghost small" id="xlsBtn">Exporter en Excel</button><button class="ghost small" id="linkBtn">Copier le lien du scénario</button><button class="ghost small" id="resetCalc">Valeurs par défaut</button><span class="src" id="calcMsg" aria-live="polite"></span></div>
@@ -448,7 +439,9 @@
 
 <section class="band sec" id="methode">
 <div class="wrap">
-<h2>Sources et méthode</h2>
+<h2>Lexique et sources</h2>
+<div id="lexique"><h3>Lexique</h3><p class="lead">Les termes du site, expliqués simplement, avec un exemple chiffré quand c'est possible.</p><dl class="lex" id="lexList"></dl></div>
+<h3 style="margin-top:30px">Sources et méthode</h3>
 <div class="cols">
 <p>Les chiffres viennent de sources publiques et gratuites : <a href="https://odre.opendatasoft.com/explore/dataset/eco2mix-national-tr/">RTE éCO2mix via ODRE</a> pour la production et la consommation, <a href="https://www.energy-charts.info/">Energy-Charts (Fraunhofer ISE)</a> pour les prix EPEX SPOT et la production par filière, le <a href="https://data.ecb.europa.eu/">BCE Data Portal</a> pour les taux et le change, <a href="https://ec.europa.eu/eurostat">Eurostat</a> pour l'inflation, l'<a href="https://www.eex.com/">EEX</a> pour les quotas de CO2, les résultats des enchères de la coopération FCR sur <a href="https://www.regelleistung.net/">regelleistung.net</a> pour la réserve primaire, le registre national des installations (ODRE) pour le parc de batteries, le FMI et l'EIA via <a href="https://fred.stlouisfed.org/">FRED</a> pour le gaz, le charbon et le pétrole, la <a href="https://www.cre.fr/">CRE</a> et le Journal officiel pour les textes.</p>
 <p>Un script récupère les données deux fois par jour, à 7h et à 14h (après la publication des prix de demain), et met la page à jour. Si une source ne répond pas, la page garde la dernière valeur et la date affichée en haut reste celle du dernier relevé réussi. Les textes et l'agenda sont tenus à la main.</p>

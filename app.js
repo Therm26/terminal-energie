@@ -17,7 +17,7 @@ const PROFILES = {
   buyer:  {name: "Acheteur d'énergie", kpis: ['spot','tomorrow','spot30','peak','conso','co2'], order: ['elec','fuel','bess','cross','taux','reg','calc']}
 };
 
-let D, R, profile = store.get('te-profile') || 'invest';
+let D, R, profile = 'invest';
 if (!PROFILES[profile]) profile = 'invest';
 
 // ---------- KPI ----------
@@ -61,8 +61,6 @@ function renderKpis() {
     const k = K[id];
     return `<div class="kpi"><div class="l">${esc(k[0])}</div><div class="v num">${esc(k[1])}<small>${esc(k[2])}</small></div><div class="d ${k[4]}">${esc(k[3])}</div></div>`;
   }).join('');
-  PROFILES[profile].order.forEach((k, i) => { document.querySelectorAll(`.links [data-k="${k}"]`).forEach(a => a.style.order = i + 1); });
-  document.querySelectorAll('.links [data-k="home"]').forEach(a => a.style.order = 0); document.querySelectorAll('.links [data-k="src"]').forEach(a => a.style.order = 99);
   if (D) renderCards();
 }
 
@@ -653,7 +651,7 @@ function renderReg() {
   $('regTab').innerHTML = rows.map(t => `<tr><td class="nowrap">${frDate(t.date)}</td><td><b>${esc(t.titre)}</b><br>${t.tags.map(x => `<span class="tag">${esc(x)}</span>`).join('')}</td><td>${esc(t.change)}</td><td><a href="${esc(t.url)}" target="_blank" rel="noopener">${esc(t.source)}</a></td></tr>`).join('');
   $('regEmpty').hidden = rows.length > 0;
   const today = new Date().toISOString().slice(0, 10);
-  $('agTab').innerHTML = R.agenda.filter(a => a.date >= today).map((a, i) => `<tr><td class="nowrap"><span class="tag">${esc(a.approx || frDate(a.date))}</span></td><td><b>${esc(a.titre)}</b></td><td>${esc(a.pourquoi)}</td><td class="cal"><button class="ghost small" data-ics="${R.agenda.indexOf(a)}">Ajouter</button></td></tr>`).join('');
+  $('agTab').innerHTML = R.agenda.filter(a => a.date >= today).map((a, i) => `<tr><td class="nowrap"><span class="tag">${esc(a.approx || frDate(a.date))}</span></td><td><b>${esc(a.titre)}</b></td><td>${esc(a.pourquoi)}</td></tr>`).join('');
   $('regMaj').textContent = 'Textes et agenda relus le ' + frDate(R.maj) + '. Les dates marquées comme indicatives sont celles annoncées par l\'administration.';
 }
 function icsEvent(a) {
@@ -747,6 +745,7 @@ function renderInputs() {
 }
 function readInputs() { GROUPS.forEach(([, F]) => F.forEach(([k, , , tag]) => { const el = $('in-' + k); if (!el) return; if (tag === 'sel') V[k] = el.value; else { const v = parseFloat(el.value); if (!isNaN(v)) V[k] = v; } })); }
 function calc() {
+  modeHelp();
   readInputs();
   const R0 = model(V, mode), y1 = R0.Y[0];
   $('rEq').textContent = pc(R0.eqIrr); $('rPj').textContent = pc(R0.pjIrr); $('rNpv').textContent = meur(R0.npv);
@@ -829,12 +828,100 @@ async function exportXlsx() {
   } catch (e) { $('calcMsg').textContent = 'L\'export n\'a pas pu se faire. Réessaie dans un instant.'; }
 }
 
+// ---------- Aide : « En clair » sous chaque graphique, lexique, mode de vente ----------
+const CLAIR = {
+  'e-prod': "Chaque couleur est une source de production, empilée sur les autres. La ligne noire est la consommation : quand la production passe au-dessus, la France exporte le surplus à ses voisins.",
+  'e-spot': "Le prix spot est fixé la veille, sur la bourse EPEX SPOT, pour chaque quart d'heure du lendemain. Il monte quand il faut allumer des centrales chères (gaz) et baisse quand le nucléaire et les renouvelables suffisent.",
+  'e-mois': "Base : prix moyen de toutes les heures. Pointe : heures de 8h à 20h en semaine. Prix capté : ce que touche vraiment une filière, car elle ne produit pas à toutes les heures.",
+  'e-annee': "Production de chaque filière sur les 12 derniers mois, comparée aux 12 mois précédents : la barre claire est l'année d'avant.",
+  'e-table': "Les mêmes chiffres, mois par mois. Le bouton télécharge le tableau pour l'ouvrir dans Excel.",
+  'e-capture': "Le solaire produit à midi, au moment où tous les panneaux produisent : le prix est bas à ces heures-là. Un taux de capture de 60 % veut dire qu'il vend 40 % moins cher que le prix moyen du marché.",
+  'e-neg': "Un prix négatif veut dire que les producteurs paient pour injecter leur électricité. Ça arrive quand le solaire et l'éolien produisent plus que la demande et que les centrales ne peuvent pas baisser assez vite.",
+  'e-voisins': "Les marchés européens sont reliés par des lignes électriques. Quand un pays est bien moins cher que la France, c'est que ces lignes sont pleines et ne peuvent pas transporter plus.",
+  't-courbe': "La courbe montre à quel taux les États de la zone euro empruntent selon la durée, de 3 mois à 30 ans. Le bouton « États notés AAA » ne garde que les pays les plus sûrs (Allemagne, Pays-Bas…), qui empruntent moins cher.",
+  't-jour': "Le taux à 2 ans suit surtout les décisions de la BCE. Le taux à 10 ans dépend aussi de l'inflation et du risque attendus sur longue période : c'est lui qui sert de base pour un projet de 20 à 30 ans.",
+  't-table': "Tous les taux du jour sur une ligne chacun, avec leur niveau d'il y a un an pour comparer.",
+  't-souv': "Chaque pays emprunte à un taux qui reflète son risque. L'écart avec l'Allemagne, le pays jugé le plus sûr, mesure ce risque : plus il est grand, plus le pays paie cher.",
+  't-infl': "Taux réel = taux d'intérêt moins inflation : c'est ce que rapporte vraiment un placement une fois la hausse des prix déduite. Une OAT à 4,8 % avec 3,2 % d'inflation rapporte 1,6 % en réel.",
+  't-dette': "Une banque prête à un parc solaire ou éolien au taux Euribor plus une marge. Quand l'Euribor monte, le parc paie plus d'intérêts et peut emprunter moins pour le même revenu.",
+  't-credit': "Taux moyen des nouveaux crédits accordés aux entreprises françaises, pour situer le coût d'une dette projet.",
+  'g-cout': "Pour produire 1 MWh d'électricité, une centrale gaz brûle environ 2 MWh de gaz et émet 0,4 tonne de CO2. Le graphique additionne ces deux coûts.",
+  'g-spot': "Quand le prix spot passe au-dessus du coût de la centrale gaz, elle gagne de l'argent à tourner. En dessous, elle a intérêt à rester à l'arrêt.",
+  'g-spread': "Marge = prix de l'électricité moins le gaz et le CO2 qu'il a fallu payer. Négative, la centrale perd de l'argent sur chaque MWh produit.",
+  'g-co2': "Une centrale qui émet du CO2 doit acheter un quota par tonne émise. Plus le quota est cher, plus l'électricité produite au gaz ou au charbon coûte cher.",
+  'g-brent': "Le Brent est le prix de référence du pétrole en Europe. Il pèse sur l'inflation et sur certains contrats de gaz indexés sur le pétrole.",
+  'g-table': "Tous les chiffres du mois sur une ligne. Une case vide veut dire que la donnée n'est pas encore publiée.",
+  'b-spread': "Une batterie achète l'électricité quand elle est bon marché et la revend quand elle est chère. Le TB2 mesure cet écart sur les 2 meilleures heures de chaque jour : plus il est grand, plus la batterie peut gagner.",
+  'b-voisins': "Le même écart dans les pays voisins, pour voir où une batterie rapporte le plus.",
+  'b-rev': "Une batterie a deux grandes sources de revenus : l'arbitrage (acheter bas, revendre haut) et la réserve primaire FCR (être payée pour rester disponible et stabiliser le réseau en quelques secondes).",
+  'b-calc': "Change les hypothèses pour estimer ce que rapporterait ta propre batterie sur les prix des 12 derniers mois.",
+  'b-usage': "Ce que les batteries et les barrages à pompage (STEP) ont réellement fait cette semaine, et combien de batteries sont installées en France.",
+  'r-retenir': "Les textes qui changent les règles ou les revenus des projets, avec ce qu'ils changent en une phrase. Les boutons filtrent par thème.",
+  'r-agenda': "Les prochaines dates à surveiller.",
+  'r-jo': "Tous les textes liés à l'énergie publiés au Journal officiel, triés par thème de façon automatique. Les boutons filtrent par thème.",
+  'r-ao': "L'État lance des appels d'offres : les projets qui proposent le prix le plus bas gagnent un tarif garanti pendant 20 ans. Le graphique suit ces prix gagnants, période après période.",
+  'c-main': "Choisis la technologie et la façon de vendre l'électricité, puis change les hypothèses. Le chiffre principal, le TRI actionnaire, est le rendement annuel de l'argent mis par les propriétaires : il doit dépasser le rendement qu'ils exigent.",
+  'c-sens': "Chaque barre montre le TRI actionnaire quand un seul paramètre bouge. Plus la barre est longue, plus ce paramètre compte.",
+  'c-flux': "Le détail année par année : revenus, coûts, impôt et remboursement de la dette.",
+  'croiser': "Choisis deux séries. Si elles montent et baissent ensemble, la corrélation est proche de 1 ; si l'une monte quand l'autre baisse, elle est proche de -1."
+};
+const MODE_HELP = {
+  cr: "Complément de rémunération : l'État garantit pendant 20 ans le prix gagné à l'appel d'offres. Si le marché paie moins, l'État verse la différence ; s'il paie plus, le parc la reverse.",
+  ppa: "PPA : le parc vend directement à une entreprise, à prix fixe, pendant la durée du contrat. Ensuite, il vend au prix du marché.",
+  mkt: "Marché : le parc vend au prix spot, sans garantie. Les revenus sont plus incertains, donc les banques prêtent moins."
+};
+const LEX = [
+  ['MW, MWh, GW', "Le MW mesure une puissance, le MWh une énergie : 1 MW qui produit pendant une heure donne 1 MWh. 1 GW = 1 000 MW, à peu près la puissance d'un réacteur nucléaire."],
+  ['Prix spot', "Prix de l'électricité fixé la veille sur la bourse EPEX SPOT pour chaque quart d'heure du lendemain, en €/MWh."],
+  ['Base et pointe', "Base : prix moyen de toutes les heures. Pointe : prix moyen de 8h à 20h du lundi au vendredi, quand la demande est la plus forte."],
+  ['Prix capté, taux de capture', "Prix moyen réellement touché par une filière, chaque heure pondérée par sa production. Taux de capture = prix capté / prix base. Exemple : base à 98 €/MWh et solaire capté à 57 € donnent un taux de 59 %."],
+  ['Prix négatif', "Heure où le prix spot passe sous zéro : les producteurs paient pour injecter, parce qu'il y a trop de production pour la demande."],
+  ['OAT, Bund', "Obligations d'État à 10 ans de la France (OAT) et de l'Allemagne (Bund). Ce sont les références des taux longs en euros."],
+  ['Point de base (pb)', "Un centième de point de pourcentage. Passer de 3,00 % à 3,25 %, c'est +25 pb."],
+  ['Spread', "Écart entre deux taux ou deux prix. Un spread OAT-Bund de 152 pb veut dire que la France paie 1,52 point de plus que l'Allemagne pour emprunter à 10 ans."],
+  ['Euribor 3 mois', "Taux auquel les banques de la zone euro se prêtent entre elles sur 3 mois. C'est la base des prêts à taux variable, dont la dette des projets."],
+  ['Taux de dépôt BCE, €STR', "Le taux de dépôt est le taux que la BCE verse aux banques sur leurs dépôts : c'est son principal outil pour piloter les taux. L'€STR est le taux au jour le jour entre banques, juste en dessous."],
+  ['Swap de taux', "Contrat qui échange un taux variable contre un taux fixe. Un projet l'utilise pour connaître dès le départ le coût de sa dette."],
+  ['Inflation (IPCH), taux réel', "L'IPCH mesure la hausse des prix sur un an. Taux réel = taux d'intérêt moins inflation."],
+  ['Quota de CO2 (EUA)', "Droit d'émettre une tonne de CO2 dans l'Union européenne. Les centrales et les usines doivent en rendre un par tonne émise."],
+  ['TTF', "Prix de référence du gaz naturel en Europe, coté aux Pays-Bas, en €/MWh de gaz."],
+  ['Clean spark spread', "Marge d'une centrale gaz : prix de l'électricité moins gaz et CO2. Exemple : électricité à 166 €/MWh, coût de production à 209 € (gaz et CO2), marge de -43 €/MWh."],
+  ['BESS', "Battery Energy Storage System : batterie raccordée au réseau électrique, qui stocke et restitue de l'électricité."],
+  ['TB2', "Écart entre le prix moyen des 2 heures les plus chères et celui des 2 heures les moins chères d'une journée. Heures chères à 250 €, heures creuses à 40 € : TB2 de 210 €/MWh."],
+  ['Arbitrage', "Acheter de l'électricité quand elle est bon marché pour la revendre plus tard, quand elle est chère. Le rendement de la batterie (environ 88 %) fait perdre un peu d'énergie au passage."],
+  ['FCR (réserve primaire)', "Puissance gardée disponible pour corriger en quelques secondes la fréquence du réseau (50 Hz). La batterie est payée pour être disponible, en €/MW par bloc de 4 heures, même si elle ne sert pas."],
+  ['STEP', "Station de transfert d'énergie par pompage : un barrage qui pompe l'eau vers un bassin haut quand l'électricité est bon marché, puis la turbine quand elle est chère."],
+  ["Appel d'offres CRE, complément de rémunération", "L'État met en concurrence les projets ; ceux qui demandent le prix le plus bas gagnent. Pendant 20 ans, l'État complète si le marché paie moins que ce prix, et récupère l'écart s'il paie plus."],
+  ['PPA', "Power Purchase Agreement : contrat de vente directe de l'électricité d'un parc à une entreprise, à prix fixé, souvent sur 10 à 20 ans."],
+  ['CAPEX, OPEX', "CAPEX : coût de construction, payé au départ. OPEX : coûts d'exploitation chaque année (maintenance, loyers, assurance)."],
+  ['IFER', "Impôt payé chaque année par kW installé pour les éoliennes et les centrales solaires."],
+  ['CFADS', "Cash Flow Available for Debt Service : l'argent qui reste chaque année après les coûts et l'impôt, disponible pour rembourser la dette."],
+  ['DSCR', "CFADS divisé par le remboursement de l'année. Un DSCR de 1,30 veut dire que pour 100 € à rembourser, le projet dégage 130 €. Les banques fixent un minimum."],
+  ['Dette sculptée', "Dette dont le remboursement de chaque année est calé sur les flux de l'année, pour garder le même DSCR. C'est la méthode habituelle en financement de projet."],
+  ['TRI', "Taux de rendement interne : le rendement annuel d'un investissement sur toute sa durée. TRI projet : sans tenir compte de la dette. TRI actionnaire : sur l'argent mis par les propriétaires, après la dette."],
+  ['VAN', "Valeur actuelle nette : la somme des flux futurs ramenés à aujourd'hui, moins l'investissement. Positive, le projet rapporte plus que le rendement exigé."],
+  ['LCOE', "Levelized Cost of Energy : le prix moyen auquel il faut vendre chaque MWh pour couvrir tous les coûts du parc sur sa durée de vie."],
+  ['Coût moyen du capital (WACC)', "Moyenne du coût de la dette et du rendement exigé par les actionnaires, pondérée par leur part dans le financement."]
+];
+function initHelp() {
+  Object.entries(CLAIR).forEach(([id, t]) => {
+    const el = $(id); if (!el || el.querySelector(':scope .clair')) return;
+    const p = document.createElement('p'); p.className = 'clair'; p.innerHTML = '<b>En clair</b> ' + esc(t);
+    if (id === 'croiser') { el.querySelector('.lead').after(p); return; }
+    if (id === 'c-main') { p.innerHTML += ' Les termes (DSCR, IFER, LCOE…) sont expliqués dans le <a href="#lexique">lexique</a>.'; el.firstElementChild.prepend(p); return; }
+    const h = el.querySelector('h3');
+    if (h) (h.closest('.headrow') || h).after(p); else el.prepend(p);
+  });
+  $('lexList').innerHTML = LEX.map(([t, d]) => `<div><dt>${esc(t)}</dt><dd>${esc(d)}</dd></div>`).join('');
+}
+function modeHelp() { if ($('modeHelp')) $('modeHelp').textContent = MODE_HELP[mode] || ''; }
+
 // ---------- Onglets ----------
 const PAGES = {accueil: ['accueil', 'home'], electricite: ['electricite'], taux: ['taux'], gaz: ['gaz'], bess: ['bess'], reglementation: ['reglementation'], calculateur: ['calculateur'], croiser: ['croiser'], methode: ['methode']};
 const PK = {electricite: 'elec', taux: 'taux', gaz: 'fuel', bess: 'bess', reglementation: 'reg', calculateur: 'calc', croiser: 'cross', methode: 'src'};
 let curPage = null;
 const navOrder = () => [...document.querySelectorAll('.links a')].filter(a => !a.hidden).sort((a, b) => (+a.style.order || 0) - (+b.style.order || 0)).map(a => a.getAttribute('href').slice(1));
-const panesOf = sec => [...sec.querySelectorAll('.subnav a')].map(a => a.getAttribute('href').slice(1)).filter(id => $(id) && !$(id).hidden);
+const groupsOf = sec => [...sec.querySelectorAll('.subnav a')].map(a => ({a, id: a.getAttribute('href').slice(1), panes: a.dataset.panes.split(' ').filter(i => $(i) && !$(i).hidden)})).filter(g => g.panes.length);
 function show(hash) {
   let id = decodeURIComponent((hash || '').replace(/^#/, '')), page = null, pane = null;
   if (id.startsWith('calc?')) { page = 'calculateur'; pane = 'c-main'; }
@@ -845,20 +932,23 @@ function show(hash) {
   const changed = page !== curPage; curPage = page;
   Object.entries(PAGES).forEach(([k, ids]) => ids.forEach(i => $(i) && $(i).classList.toggle('off', k !== page)));
   document.querySelectorAll('.links a').forEach(a => { const on = a.getAttribute('href') === '#' + page; a.setAttribute('aria-current', on ? 'page' : 'false'); if (on && changed) a.scrollIntoView({inline: 'nearest', block: 'nearest'}); });
-  const sec = $(page), P = sec.classList.contains('sec') ? panesOf(sec) : [];
-  document.querySelectorAll('#' + page + ' .subnav a').forEach(a => { const t = $(a.getAttribute('href').slice(1)); a.hidden = !t || t.hidden; });
-  if (P.length) {
-    const cur = P.includes(pane) ? pane : P.includes(sec.dataset.pane) ? sec.dataset.pane : P[0];
-    sec.dataset.pane = cur;
-    [...sec.querySelectorAll('.subnav a')].forEach(a => { const t = a.getAttribute('href').slice(1); if ($(t)) $(t).classList.toggle('off', t !== cur); a.setAttribute('aria-current', t === cur ? 'page' : 'false'); });
+  const sec = $(page), G = sec.classList.contains('sec') ? groupsOf(sec) : [];
+  sec.querySelectorAll('.subnav a').forEach(a => a.hidden = !G.some(g => g.a === a));
+  let gi = -1;
+  if (G.length) {
+    gi = G.findIndex(g => g.panes.includes(pane)); if (gi < 0) gi = G.findIndex(g => g.id === sec.dataset.group); if (gi < 0) gi = 0;
+    sec.dataset.group = G[gi].id;
+    G.forEach((g, k) => { g.a.setAttribute('aria-current', k === gi ? 'page' : 'false'); g.a.dataset.panes.split(' ').forEach(i => $(i) && $(i).classList.toggle('off', k !== gi)); });
   }
   const pg = sec.querySelector('.pager');
   if (pg) {
-    const i = P.indexOf(sec.dataset.pane), tabs = navOrder(), ti = tabs.indexOf(page), name = h => { const a = document.querySelector(`#${page} .subnav a[href="#${h}"]`) || document.querySelector(`.links a[href="#${h}"]`); return a ? a.textContent : h; };
-    const prev = i > 0 ? P[i - 1] : null, next = i >= 0 && i < P.length - 1 ? P[i + 1] : tabs[ti + 1];
-    pg.innerHTML = (prev ? `<a href="#${prev}">Précédent<br><b>${esc(name(prev))}</b></a>` : '') + (next ? `<a class="nx" href="#${next}">${i < P.length - 1 ? 'Suivant' : 'Rubrique suivante'}<br><b>${esc(name(next))}</b></a>` : '');
+    const tabs = navOrder(), ti = tabs.indexOf(page), tname = h => document.querySelector(`.links a[href="#${h}"]`).textContent;
+    const prev = gi > 0 ? G[gi - 1] : null, next = gi >= 0 && gi < G.length - 1 ? G[gi + 1] : null, nextTab = tabs[ti + 1];
+    pg.innerHTML = (prev ? `<a href="#${prev.id}">Précédent<br><b>${esc(prev.a.textContent)}</b></a>` : '') + (next ? `<a class="nx" href="#${next.id}">Suivant<br><b>${esc(next.a.textContent)}</b></a>` : nextTab ? `<a class="nx" href="#${nextTab}">Rubrique suivante<br><b>${esc(tname(nextTab))}</b></a>` : '');
   }
-  if (changed) window.scrollTo({top: 0, behavior: 'instant'});
+  const deep = pane && G.length && G[gi].panes[0] !== pane;
+  if (deep) setTimeout(() => $(pane).scrollIntoView({block: 'start'}), 30);
+  else if (changed) window.scrollTo({top: 0, behavior: 'instant'});
   else { const sn = sec.querySelector('.subnav'), lead = sn && sn.previousElementSibling; if (lead) { const y = lead.getBoundingClientRect().bottom + window.scrollY - 52; if (window.scrollY > y) window.scrollTo({top: y, behavior: 'instant'}); } }
   document.title = (page === 'accueil' ? '' : document.querySelector(`.links a[href="#${page}"]`).textContent + ' · ') + 'Terminal Énergie France';
 }
@@ -868,8 +958,8 @@ function renderCards() {
   const figs = {electricite: [K.spot[0], K.spot[1], K.spot[2]], taux: kpiOf('finKpis'), gaz: kpiOf('fuelKpis'), bess: kpiOf('bessKpis', 1), calculateur: $('rEq').textContent ? ['TRI actionnaire du scénario en cours', $('rEq').textContent, ''] : null};
   const desc = {electricite: 'Production par filière, prix spot, prix captés par le solaire et l\'éolien, prix négatifs, comparaison avec les voisins.', taux: 'Courbe des taux, OAT face au Bund et à l\'Italie, inflation, coût d\'une dette projet.', gaz: 'Prix du CO2, coût de production d\'une centrale gaz, marges des centrales, Brent.', bess: 'Écarts de prix dans la journée, revenus d\'arbitrage et de réserve primaire, parc installé.', calculateur: 'TRI, VAN, LCOE et DSCR d\'un parc solaire ou éolien, sous contrat CRE, en PPA ou au prix de marché.', reglementation: 'Textes à retenir, veille automatique du Journal officiel, prix des appels d\'offres CRE, agenda.', croiser: 'Deux séries mensuelles sur un graphique (spot, OAT, Euribor, gaz, CO2) et leur corrélation sur 25 mois.', methode: 'D\'où viennent les chiffres, quand ils sont mis à jour, comment ils sont calculés.'};
   $('cards').innerHTML = order.map(p => {
-    const sec = $(p), f = figs[p], lead = desc[p] || '', P = sec.querySelector('.subnav') ? panesOf(sec) : [];
-    return `<div class="card"><h3><a href="#${p}">${esc(document.querySelector(`.links a[href="#${p}"]`).textContent)}</a></h3>` + (f ? `<div class="kl src">${esc(f[0])}</div><div class="fig1">${esc(f[1])}<small>${esc(f[2])}</small></div>` : '') + `<p>${esc(lead)}</p>` + (P.length ? `<div class="sub">${P.map(i => `<a href="#${i}">${esc(document.querySelector(`#${p} .subnav a[href="#${i}"]`).textContent)}</a>`).join('')}</div>` : '') + '</div>';
+    const sec = $(p), f = figs[p], lead = desc[p] || '', P = sec.querySelector('.subnav') ? groupsOf(sec) : [];
+    return `<div class="card"><h3><a href="#${p}">${esc(document.querySelector(`.links a[href="#${p}"]`).textContent)}</a></h3>` + (f ? `<div class="kl src">${esc(f[0])}</div><div class="fig1">${esc(f[1])}<small>${esc(f[2])}</small></div>` : '') + `<p>${esc(lead)}</p>` + (P.length ? `<div class="sub">${P.map(g => `<a href="#${g.id}">${esc(g.a.textContent)}</a>`).join('')}</div>` : '') + '</div>';
   }).join('');
 }
 window.addEventListener('beforeprint', () => { document.body.classList.add('printing'); redrawAll(); });
@@ -887,8 +977,6 @@ seg('curveSeg', v => { curveView = v; drawFin(); });
 seg('revSeg', v => { revView = v; drawBess(); });
 $('csvBtn').addEventListener('click', downloadCsv);
 
-$('profile').value = profile;
-$('profile').addEventListener('change', e => { profile = e.target.value; store.set('te-profile', profile); if (D) renderKpis(); });
 $('spotSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; spotView = b.dataset.v; document.querySelectorAll('#spotSeg button').forEach(x => x.setAttribute('aria-pressed', x === b)); drawSpot(); });
 $('chips').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; tag = b.dataset.t; renderReg(); });
 $('q').addEventListener('input', () => renderReg());
@@ -896,9 +984,6 @@ $('joChips').addEventListener('click', e => { const b = e.target.closest('button
 $('joQ').addEventListener('input', () => { joShow = 25; renderJO(); });
 $('joMore').addEventListener('click', () => { joShow += 50; renderJO(); });
 $('aoSel').addEventListener('change', e => { aoSel = e.target.value; renderAO(); drawAO(); });
-$('agTab').addEventListener('click', e => { const b = e.target.closest('[data-ics]'); if (b) { const a = R.agenda[+b.dataset.ics]; downloadIcs([a], 'terminal-energie-' + a.date + '.ics'); } });
-$('icsAll').addEventListener('click', () => { const t = new Date().toISOString().slice(0, 10); downloadIcs(R.agenda.filter(a => a.date >= t), 'terminal-energie-agenda.ics'); });
-$('pdfBtn').addEventListener('click', () => { $('studyDate').textContent = new Date().toLocaleDateString('fr-FR'); $('studyProfile').textContent = PROFILES[profile].name; window.print(); });
 $('inputs').addEventListener('input', calc);
 $('inputs').addEventListener('change', e => { if (e.target.id === 'in-debt') { readInputs(); renderInputs(); calc(); } });
 $('techSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setTech(b.dataset.v, false); });
@@ -906,6 +991,7 @@ $('modeSeg').addEventListener('click', e => { const b = e.target.closest('button
 $('resetCalc').addEventListener('click', () => { setTech(tech, true); $('calcMsg').textContent = 'Valeurs par défaut rétablies.'; });
 $('xlsBtn').addEventListener('click', exportXlsx);
 $('linkBtn').addEventListener('click', async () => { const u = scenarioLink(); try { await navigator.clipboard.writeText(u); $('calcMsg').textContent = 'Lien copié.'; } catch (e) { $('calcMsg').textContent = u; } });
+initHelp();
 window.addEventListener('hashchange', () => { if (!loadScenario()) show(location.hash); });
 show(location.hash);
 
