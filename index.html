@@ -292,6 +292,9 @@
 <div><div class="fig sm"><svg id="useSvg" role="img" aria-label="Charge et décharge des batteries"></svg></div><div class="legend" id="useLeg"></div></div>
 <div><div class="fig sm"><svg id="stepSvg" role="img" aria-label="Pompage et turbinage des STEP"></svg></div><div class="legend" id="stepLeg"></div></div>
 </div>
+<h3 style="margin-top:22px">Batteries mises en service chaque année en France, en MW</h3>
+<p class="lead" id="parcLead"></p>
+<div class="fig sm"><svg id="parcSvg" role="img" aria-label="Batteries mises en service par année"></svg></div>
 <div class="src">Source : RTE éCO2mix temps réel (ODRE), pas horaire. Charge en négatif, décharge en positif. Puissance installée : registre national des installations de production et de stockage (ODRE).</div>
 </div>
 
@@ -427,7 +430,7 @@
 <div class="wrap">
 <h2>Sources et méthode</h2>
 <div class="cols">
-<p>Les chiffres viennent de sources publiques et gratuites : <a href="https://odre.opendatasoft.com/explore/dataset/eco2mix-national-tr/">RTE éCO2mix via ODRE</a> pour la production et la consommation, <a href="https://www.energy-charts.info/">Energy-Charts (Fraunhofer ISE)</a> pour les prix EPEX SPOT et la production par filière, le <a href="https://data.ecb.europa.eu/">BCE Data Portal</a> pour les taux et le change, <a href="https://ec.europa.eu/eurostat">Eurostat</a> pour l'inflation, l'<a href="https://www.eex.com/">EEX</a> pour les quotas de CO2, le FMI et l'EIA via <a href="https://fred.stlouisfed.org/">FRED</a> pour le gaz, le charbon et le pétrole, la <a href="https://www.cre.fr/">CRE</a> et le Journal officiel pour les textes.</p>
+<p>Les chiffres viennent de sources publiques et gratuites : <a href="https://odre.opendatasoft.com/explore/dataset/eco2mix-national-tr/">RTE éCO2mix via ODRE</a> pour la production et la consommation, <a href="https://www.energy-charts.info/">Energy-Charts (Fraunhofer ISE)</a> pour les prix EPEX SPOT et la production par filière, le <a href="https://data.ecb.europa.eu/">BCE Data Portal</a> pour les taux et le change, <a href="https://ec.europa.eu/eurostat">Eurostat</a> pour l'inflation, l'<a href="https://www.eex.com/">EEX</a> pour les quotas de CO2, les résultats des enchères de la coopération FCR sur <a href="https://www.regelleistung.net/">regelleistung.net</a> pour la réserve primaire, le registre national des installations (ODRE) pour le parc de batteries, le FMI et l'EIA via <a href="https://fred.stlouisfed.org/">FRED</a> pour le gaz, le charbon et le pétrole, la <a href="https://www.cre.fr/">CRE</a> et le Journal officiel pour les textes.</p>
 <p>Un script récupère les données deux fois par jour, à 7h et à 14h (après la publication des prix de demain), et met la page à jour. Si une source ne répond pas, la page garde la dernière valeur et la date affichée en haut reste celle du dernier relevé réussi. Les textes et l'agenda sont tenus à la main.</p>
 <p>Projet personnel de Théophile Herrmann (ESTP, emlyon). Code ouvert sur <a href="https://github.com/Therm26/terminal-energie">GitHub</a>. Rien ici n'est un conseil en investissement.</p>
 </div>

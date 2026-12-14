@@ -162,15 +162,18 @@ def usage(get):
 
 
 def parc(get):
-    """Puissance installée des batteries d'après le dernier registre national agrégé (MW)."""
-    q = urllib.parse.urlencode({"select": "filiere,technologie,sum(puismaxinstallee) as kw,count(*) as n",
-                                "group_by": "filiere,technologie", "limit": 100})
+    """Batteries du registre national agrégé : puissance (MW) et énergie (MWh) par année de mise en service."""
+    q = urllib.parse.urlencode({
+        "select": "sum(puismaxinstallee) as kw,sum(energiestockable) as kwh,count(*) as n,max(datemiseenservice_date) as last",
+        "where": 'technologie="Batterie"', "group_by": "year(datemiseenservice_date) as y", "limit": 100})
     rows = json.loads(get(ODRE + "registre-national-installation-production-stockage-electricite-agrege/records?" + q))["results"]
-    st = [r for r in rows if "stockage" in (r.get("filiere") or "").lower() and "hydraul" not in (r.get("filiere") or "").lower()]
-    step = [r for r in rows if "pompage" in (r.get("technologie") or "").lower() or "step" in (r.get("technologie") or "").lower()]
-    return {"bat_mw": round(sum(r["kw"] or 0 for r in st) / 1000, 1), "bat_n": sum(r["n"] or 0 for r in st),
-            "step_mw": round(sum(r["kw"] or 0 for r in step) / 1000, 1),
-            "detail": [{"filiere": r.get("filiere"), "technologie": r.get("technologie"), "mw": round((r["kw"] or 0) / 1000, 1)} for r in st]}
+    q2 = urllib.parse.urlencode({"select": "sum(puismaxinstallee) as kw", "where": 'technologie="Pompage turbinage"'})
+    step = json.loads(get(ODRE + "registre-national-installation-production-stockage-electricite-agrege/records?" + q2))["results"][0]["kw"]
+    years = sorted((r for r in rows if r["y"]), key=lambda r: r["y"])
+    last = max(r["last"] for r in years if r["last"])[:10]
+    return {"bat_mw": round(sum(r["kw"] or 0 for r in rows) / 1000), "bat_mwh": round(sum(r["kwh"] or 0 for r in rows) / 1000),
+            "bat_n": sum(r["n"] or 0 for r in rows), "step_mw": round((step or 0) / 1000), "last": last,
+            "years": [r["y"] for r in years], "mw_y": [round((r["kw"] or 0) / 1000) for r in years]}
 
 
 def build(get, get_bytes, price_raw, old):

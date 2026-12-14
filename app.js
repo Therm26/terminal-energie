@@ -539,7 +539,7 @@ function renderBess() {
     ['TB2 moyen sur 30 jours', f0(S.tb30), '€/MWh', S.tb30p ? 'contre ' + f0(S.tb30p) + ' € un an plus tôt' : '', S.tb30p && S.tb30 > S.tb30p ? 'up' : 'mut'],
     ['Arbitrage théorique 2 h, 12 mois', f0(arb2 / 1000), 'k€/MW', 'plafond, prévision parfaite', 'mut'],
     ['FCR France, ' + (S.fcrDays >= 330 ? '12 mois' : S.fcrDays + ' derniers jours'), S.fcrAvg == null ? 'n.d.' : f0(S.fcrAvg * 365 / 1000), 'k€/MW/an', S.fcr30 == null ? '' : f0(S.fcr30) + ' €/MW/jour sur 30 jours', 'mut'],
-    ['Batteries raccordées', p ? f0(p.bat_mw) : 'n.d.', 'MW', p ? 'registre national ODRE' : '', 'mut'],
+    ['Batteries en service', p ? f0(p.bat_mw) : 'n.d.', 'MW', p ? f0(p.bat_mwh) + ' MWh, ' + f0(p.bat_n) + ' sites' : '', 'mut'],
     ['Décharge max sur 7 jours', maxDis == null ? 'n.d.' : f0(maxDis), 'MW', 'RTE éCO2mix', 'mut']
   ];
   $('bessKpis').innerHTML = K.map(k => `<div class="kpi"><div class="l">${esc(k[0])}</div><div class="v num">${esc(k[1])}<small>${esc(k[2])}</small></div><div class="d ${k[4]}">${esc(k[3])}</div></div>`).join('');
@@ -563,6 +563,10 @@ function renderBess() {
     $('useLeg').innerHTML = [['Décharge batteries', '#2f9c86'], ['Charge batteries', '#e8221f'], ['Prix spot (axe droit)', '#7a1fa2']].map(x => `<span><i style="background:${x[1]}"></i>${x[0]}</span>`).join('');
     $('stepLeg').innerHTML = [['Turbinage STEP', '#2772b2'], ['Pompage STEP', '#e4a800']].map(x => `<span><i style="background:${x[1]}"></i>${x[0]}</span>`).join('');
   } else $('b-usage').hidden = true;
+  if (p && p.years) {
+    const k = p.years.length - 1, ytd = p.years[k] === +p.last.slice(0, 4);
+    $('parcLead').textContent = `Le registre national compte ${f0(p.bat_mw)} MW de batteries en service (${f0(p.bat_mwh)} MWh), sur ${f0(p.bat_n)} sites. ${ytd ? `En ${p.years[k]}, ${f0(p.mw_y[k])} MW ont été mis en service au ${frDate(p.last)}, contre ${f0(p.mw_y[k - 1])} MW sur toute l'année ${p.years[k - 1]}.` : ''} Les données du registre ont quelques mois de retard sur le terrain.`;
+  }
 }
 function drawBess() {
   const b = BS(); if (!b || !b.spreads) return;
@@ -586,6 +590,7 @@ function drawBess() {
     const days = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'], tick = (i, W) => u.t[i].endsWith('T12'), xf = x => days[new Date(x.slice(0, 10) + 'T12:00').getDay()] + ' ' + x.slice(8, 10);
     const w = D.elec && D.elec.week, pmap = w ? Object.fromEntries(w.t.map((t, i) => [t, w.price[i]])) : {};
     drawLines($('useSvg'), u.t, [{data: u.bat_ch, color: '#e8221f'}, {data: u.bat_dis, color: '#2f9c86', w: 2}, {data: u.t.map(t => pmap[t] ?? null), color: '#7a1fa2', right: true}], {right: true, unitL: '', unitR: ' €', zero: true, tick, xfmt: xf});
+    const p = b.parc; if (p && p.years) drawBars($('parcSvg'), p.years.map(String), p.mw_y, 1, 'MW');
     drawLines($('stepSvg'), u.t, [{data: u.step_pump, color: '#e4a800'}, {data: u.step_turb, color: '#2772b2', w: 2}], {unitL: '', zero: true, noLast: true, tick, xfmt: xf});
   }
 }
@@ -824,7 +829,7 @@ async function exportXlsx() {
 
 // ---------- Démarrage ----------
 const ro = new ResizeObserver(() => { drawMix(); drawSpot(); if (D) { drawFin(); drawFuel(); drawBess(); drawAO(); drawCross(); if (V.mw) { drawTorn(); drawCF(model(V, mode)); } drawCap(); drawNeg(); drawProdM(); drawNb(); } });
-['mixSvg', 'spotSvg', 'tbSvg', 'revSvg', 'tbnSvg', 'useSvg', 'stepSvg', 'aoSvg', 'tornSvg', 'cfSvg', 'co2Svg', 'brentSvg', 'coutSvg', 'mcSvg', 'spreadSvg', 'curveSvg', 'dailySvg', 'souvSvg', 'inflSvg', 'detteSvg', 'creditSvg', 'crossSvg', 'capSvg', 'negSvg', 'prodMSvg', 'nbSvg'].forEach(id => ro.observe($(id)));
+['mixSvg', 'spotSvg', 'tbSvg', 'revSvg', 'tbnSvg', 'useSvg', 'stepSvg', 'parcSvg', 'aoSvg', 'tornSvg', 'cfSvg', 'co2Svg', 'brentSvg', 'coutSvg', 'mcSvg', 'spreadSvg', 'curveSvg', 'dailySvg', 'souvSvg', 'inflSvg', 'detteSvg', 'creditSvg', 'crossSvg', 'capSvg', 'negSvg', 'prodMSvg', 'nbSvg'].forEach(id => ro.observe($(id)));
 function seg(id, set) { $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; document.querySelectorAll('#' + id + ' button').forEach(x => x.setAttribute('aria-pressed', x === b)); set(b.dataset.v); }); }
 seg('prodSeg', v => { prodView = v; drawMix(); });
 seg('capSeg', v => { capView = v; drawCap(); });
