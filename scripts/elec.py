@@ -191,7 +191,7 @@ def neighbours(get):
     """Prix base journaliers (31 jours) et mensuels (13 mois) de la France et de ses voisins."""
     today = datetime.now(PARIS).date()
     start = (today.replace(day=1) - timedelta(days=370)).replace(day=1)
-    daily, monthly_avg = {}, {}
+    daily, monthly_avg, tb2 = {}, {}, {}
     for z, _ in ZONES:
         d = json.loads(get(f"{API}price?bzn={z}&start={start}&end={today}"))
         days, months = defaultdict(list), defaultdict(list)
@@ -201,6 +201,12 @@ def neighbours(get):
             months[t.strftime("%Y-%m")].append(p)
         daily[z] = {k: round(sum(v) / len(v), 1) for k, v in days.items() if len(v) >= 20}
         monthly_avg[z] = {k: round(sum(v) / len(v), 1) for k, v in months.items()}
+        tbm = defaultdict(list)
+        for k, v in days.items():
+            if len(v) >= 23:
+                s_ = sorted(v)
+                tbm[k[:7]].append(sum(s_[-2:]) / 2 - sum(s_[:2]) / 2)
+        tb2[z] = {k: round(sum(v) / len(v), 1) for k, v in tbm.items()}
         time.sleep(3)
     dates = [d for d in sorted(daily["FR"]) if d <= today.isoformat()][-31:]
     months = sorted(monthly_avg["FR"])[-13:]
@@ -210,4 +216,5 @@ def neighbours(get):
         "daily": {z: [daily[z].get(d) for d in dates] for z, _ in ZONES},
         "months": months,
         "monthly": {z: [monthly_avg[z].get(m) for m in months] for z, _ in ZONES},
+        "tb2": {z: [tb2[z].get(m) for m in months] for z, _ in ZONES},
     }
